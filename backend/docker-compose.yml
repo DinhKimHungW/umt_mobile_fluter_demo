@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: umt_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: umt_user
+      POSTGRES_PASSWORD: umt_secret_2026
+      POSTGRES_DB: umt_campus
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umt_user -d umt_campus"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: umt_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@umt.edu.vn
+      PGADMIN_DEFAULT_PASSWORD: admin1234
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: umt_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://umt_user:umt_secret_2026@postgres:5432/umt_campus?schema=public
+      JWT_SECRET: umt-jwt-super-secret-key-2026
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+
+volumes:
+  pgdata:

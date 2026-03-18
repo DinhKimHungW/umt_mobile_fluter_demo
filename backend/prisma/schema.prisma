@@ -1,0 +1,284 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ───────────────────────────────────────────────
+
+enum Role {
+  CUSTOMER
+  CANTEEN_STAFF
+  ADMIN
+}
+
+enum ShopOrderStatus {
+  PLACED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum CanteenOrderStatus {
+  PLACED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  BANKING
+  E_WALLET
+  CASH
+}
+
+// ─── USER & PROFILE ─────────────────────────────────────
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  role          Role     @default(CUSTOMER)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  profile        Profile?
+  cart           Cart?
+  shopOrders     ShopOrder[]
+  canteenOrders  CanteenOrder[]
+
+  @@map("users")
+}
+
+model Profile {
+  id          String  @id @default(uuid())
+  userId      String  @unique @map("user_id")
+  fullName    String? @map("full_name")
+  studentId   String? @map("student_id")
+  phoneNumber String? @map("phone_number")
+  avatarUrl   String? @map("avatar_url")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+// ─── SHOP: CATEGORY & PRODUCT ───────────────────────────
+
+model Category {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          String  @id @default(uuid())
+  categoryId  String  @map("category_id")
+  name        String
+  description String?
+  basePrice   Float   @map("base_price")
+  imageUrl    String? @map("image_url")
+  isActive    Boolean @default(true) @map("is_active")
+  expiryDate  DateTime? @map("expiry_date") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  variants ProductVariant[]
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id             String @id @default(uuid())
+  productId      String @map("product_id")
+  size           String?
+  color          String?
+  priceModifier  Float  @default(0) @map("price_modifier")
+  stockQuantity  Int    @default(0) @map("stock_quantity")
+
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems ShopOrderItem[]
+
+  @@map("product_variants")
+}
+
+// ─── CART ────────────────────────────────────────────────
+
+model Cart {
+  id     String @id @default(uuid())
+  userId String @unique @map("user_id")
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String @id @default(uuid())
+  cartId    String @map("cart_id")
+  variantId String @map("variant_id")
+  quantity  Int    @default(1)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
+}
+
+// ─── SHOP ORDER ─────────────────────────────────────────
+
+model ShopOrder {
+  id             String          @id @default(uuid())
+  userId         String          @map("user_id")
+  totalAmount    Float           @map("total_amount")
+  status         ShopOrderStatus @default(PLACED)
+  paymentMethod  PaymentMethod   @default(BANKING) @map("payment_method")
+  qrCode         String?         @unique @map("qr_code")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items ShopOrderItem[]
+
+  @@map("shop_orders")
+}
+
+model ShopOrderItem {
+  id        String @id @default(uuid())
+  orderId   String @map("order_id")
+  variantId String @map("variant_id")
+  quantity  Int
+  price     Float
+
+  order   ShopOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("shop_order_items")
+}
+
+// ─── CANTEEN: DISH & MENU ───────────────────────────────
+
+model Dish {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  imageUrl    String? @map("image_url")
+  isActive    Boolean @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  menuDayDishes     MenuDayDish[]
+  canteenOrderItems CanteenOrderItem[]
+
+  @@map("dishes")
+}
+
+model MenuDay {
+  id   String   @id @default(uuid())
+  date DateTime @unique @db.Date
+
+  dishes MenuDayDish[]
+
+  @@map("menu_days")
+}
+
+model MenuDayDish {
+  id        String  @id @default(uuid())
+  menuDayId String  @map("menu_day_id")
+  dishId    String  @map("dish_id")
+  isSoldOut Boolean @default(false) @map("is_sold_out")
+
+  menuDay MenuDay @relation(fields: [menuDayId], references: [id], onDelete: Cascade)
+  dish    Dish    @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@unique([menuDayId, dishId])
+  @@map("menu_day_dishes")
+}
+
+// ─── PICKUP SLOT ────────────────────────────────────────
+
+model PickupSlot {
+  id          String @id @default(uuid())
+  startTime   String @map("start_time")   // e.g. "11:00"
+  endTime     String @map("end_time")     // e.g. "11:30"
+  maxCapacity Int    @map("max_capacity")
+
+  canteenOrders CanteenOrder[]
+
+  @@map("pickup_slots")
+}
+
+// ─── CANTEEN ORDER ──────────────────────────────────────
+
+model CanteenOrder {
+  id           String             @id @default(uuid())
+  userId       String             @map("user_id")
+  pickupSlotId String             @map("pickup_slot_id")
+  date         DateTime           @db.Date
+  totalAmount  Float              @map("total_amount")
+  status       CanteenOrderStatus @default(PLACED)
+  qrCode       String?            @unique @map("qr_code")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pickupSlot PickupSlot         @relation(fields: [pickupSlotId], references: [id])
+  items      CanteenOrderItem[]
+
+  @@map("canteen_orders")
+}
+
+model CanteenOrderItem {
+  id       String @id @default(uuid())
+  orderId  String @map("order_id")
+  dishId   String @map("dish_id")
+  quantity Int
+  price    Float
+
+  order CanteenOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish  Dish         @relation(fields: [dishId], references: [id])
+
+  @@map("canteen_order_items")
+}
+
+// ─── SYSTEM CONFIG ──────────────────────────────────────
+
+model SystemConfig {
+  id    String @id @default(uuid())
+  key   String @unique
+  value String
+
+  @@map("system_configs")
+}
+
+// ─── BANNER ─────────────────────────────────────────────
+
+model Banner {
+  id       String  @id @default(uuid())
+  title    String
+  imageUrl String  @map("image_url")
+  link     String?
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("banners")
+}
