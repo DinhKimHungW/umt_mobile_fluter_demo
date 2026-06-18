@@ -20,10 +20,13 @@ router.post(
   canteenCtrl.createOrder
 );
 
-// Protected — My orders (both Shop & Canteen)
+// Protected -- My orders (both Shop & Canteen)
 router.get("/orders/me", authenticate, orderCtrl.getMyOrders);
 
-// Protected — Cancel
+// Protected -- Order detail
+router.get("/orders/:id", authenticate, orderCtrl.getOrderById);
+
+// Protected -- Cancel
 router.post("/orders/:id/cancel", authenticate, orderCtrl.cancelOrder);
 
 export default router;

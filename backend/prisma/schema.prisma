@@ -55,6 +55,7 @@ model User {
   cart           Cart?
   shopOrders     ShopOrder[]
   canteenOrders  CanteenOrder[]
+  reviews        Review[]
 
   @@map("users")
 }
@@ -93,12 +94,12 @@ model Product {
   basePrice   Float   @map("base_price")
   imageUrl    String? @map("image_url")
   isActive    Boolean @default(true) @map("is_active")
-  expiryDate  DateTime? @map("expiry_date") @db.Date
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  category Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants ProductVariant[]
+  reviews  Review[]
 
   @@map("products")
 }
@@ -111,11 +112,24 @@ model ProductVariant {
   priceModifier  Float  @default(0) @map("price_modifier")
   stockQuantity  Int    @default(0) @map("stock_quantity")
 
-  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  cartItems  CartItem[]
-  orderItems ShopOrderItem[]
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems    CartItem[]
+  orderItems   ShopOrderItem[]
+  stockBatches StockBatch[]
 
   @@map("product_variants")
+}
+
+model StockBatch {
+  id          String    @id @default(uuid())
+  variantId   String    @map("variant_id")
+  quantity    Int       @default(0)
+  expiryDate  DateTime? @map("expiry_date") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("stock_batches")
 }
 
 // ─── CART ────────────────────────────────────────────────
@@ -157,6 +171,7 @@ model ShopOrder {
 
   user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   items ShopOrderItem[]
+  reviews Review[]
 
   @@map("shop_orders")
 }
@@ -258,6 +273,25 @@ model CanteenOrderItem {
   dish  Dish         @relation(fields: [dishId], references: [id])
 
   @@map("canteen_order_items")
+}
+
+// ─── REVIEW ─────────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  orderId   String   @map("order_id")
+  rating    Int      // 1–5
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order   ShopOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, orderId])
+  @@map("reviews")
 }
 
 // ─── SYSTEM CONFIG ──────────────────────────────────────

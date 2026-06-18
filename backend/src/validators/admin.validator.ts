@@ -25,6 +25,7 @@ export const createProductSchema = z.object({
         color: z.string().optional(),
         priceModifier: z.number().default(0),
         stockQuantity: z.number().int().min(0, "Tồn kho biến thể không được âm").default(0),
+        expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "HSD biến thể phải có định dạng YYYY-MM-DD").optional().nullable(),
       })
     )
     .optional(),
@@ -46,9 +47,16 @@ export const updateProductSchema = z.object({
         color: z.string().optional(),
         priceModifier: z.number().default(0),
         stockQuantity: z.number().int().min(0, "Tồn kho biến thể không được âm").default(0),
+        expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "HSD biến thể phải có định dạng YYYY-MM-DD").optional().nullable(),
       })
     )
     .optional(),
+});
+
+export const restockSchema = z.object({
+  variantId: z.string().uuid("Biến thể không hợp lệ"),
+  quantity: z.number().int().min(1, "Số lượng nhập thêm phải >= 1"),
+  expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "HSD phải có định dạng YYYY-MM-DD").optional().nullable(),
 });
 
 export const createDishSchema = z.object({
@@ -69,6 +77,21 @@ export const updateDishSchema = z.object({
 export const createMenuDaySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày phải có định dạng YYYY-MM-DD"),
   dishIds: z.array(z.string().uuid()).min(1, "Cần ít nhất 1 món"),
+});
+
+export const createMenuWeekSchema = z.object({
+  weekData: z
+    .array(
+      z.object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày phải có định dạng YYYY-MM-DD"),
+        dishIds: z.array(z.string().uuid()),
+      })
+    )
+    .min(1, "Cần ít nhất 1 ngày"),
+});
+
+export const updateMenuDaySchema = z.object({
+  dishIds: z.array(z.string().uuid()),
 });
 
 export const updateUserRoleSchema = z.object({

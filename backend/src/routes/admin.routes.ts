@@ -5,8 +5,10 @@ import {
   AdminProductController,
   AdminDishController,
   AdminMenuController,
+  AdminOrderController,
   AdminBannerController,
   AdminConfigController,
+  AdminReviewController,
   AdminReportController,
 } from "../controllers/admin.controller";
 import { authenticate } from "../middlewares/authenticate";
@@ -17,9 +19,12 @@ import {
   updateCategorySchema,
   createProductSchema,
   updateProductSchema,
+  restockSchema,
   createDishSchema,
   updateDishSchema,
   createMenuDaySchema,
+  createMenuWeekSchema,
+  updateMenuDaySchema,
   updateUserRoleSchema,
   updateUserStatusSchema,
   createBannerSchema,
@@ -47,9 +52,11 @@ router.delete("/admin/categories/:id", catCtrl.delete);
 
 // ─── Products ───────────────────────────────────────────
 const prodCtrl = new AdminProductController();
+router.get("/admin/products", prodCtrl.getAll);
 router.post("/admin/products", validate(createProductSchema), prodCtrl.create);
 router.put("/admin/products/:id", validate(updateProductSchema), prodCtrl.update);
 router.delete("/admin/products/:id", prodCtrl.delete);
+router.post("/admin/products/:id/restock", validate(restockSchema), prodCtrl.restock);
 
 // ─── Dishes ─────────────────────────────────────────────
 const dishCtrl = new AdminDishController();
@@ -60,9 +67,16 @@ router.delete("/admin/dishes/:id", dishCtrl.delete);
 
 // ─── Menu ───────────────────────────────────────────────
 const menuCtrl = new AdminMenuController();
+router.post("/admin/menu/week", validate(createMenuWeekSchema), menuCtrl.createWeek);
 router.post("/admin/menu", validate(createMenuDaySchema), menuCtrl.create);
 router.get("/admin/menu", menuCtrl.getAll);
+router.put("/admin/menu/:id", validate(updateMenuDaySchema), menuCtrl.update);
 router.delete("/admin/menu/:id", menuCtrl.delete);
+
+// ─── Orders ─────────────────────────────────────────────
+const orderCtrl = new AdminOrderController();
+router.get("/admin/orders", orderCtrl.getOrders);
+router.get("/admin/orders/:type/:id", orderCtrl.getOrderById);
 
 // ─── Banners ────────────────────────────────────────────
 const bannerCtrl = new AdminBannerController();
@@ -79,5 +93,10 @@ router.patch("/admin/config/:key", validate(updateConfigSchema), configCtrl.upda
 // ─── Reports ────────────────────────────────────────────
 const reportCtrl = new AdminReportController();
 router.get("/admin/reports/revenue", reportCtrl.getRevenue);
+
+// ─── Reviews ────────────────────────────────────────────
+const reviewCtrl = new AdminReviewController();
+router.get("/admin/reviews", reviewCtrl.getReviews);
+router.delete("/admin/reviews/:id", reviewCtrl.deleteReview);
 
 export default router;

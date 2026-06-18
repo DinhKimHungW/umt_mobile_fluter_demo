@@ -66,9 +66,13 @@ export default function UsersPage() {
                 {u.isActive ? 'Hoạt động' : 'Bị khoá'}
               </td>
               <td>
-                <button className={`pill-btn ${u.isActive ? 'pill-btn-accent' : 'pill-btn-secondary'}`} style={{ padding: '4px 14px', fontSize: 11 }} onClick={() => toggleStatus(u)}>
-                  {u.isActive ? 'Khoá' : 'Mở khoá'}
-                </button>
+                {u.role === 'ADMIN' ? (
+                  <span style={{ fontSize: 11, color: '#8E8E93', fontStyle: 'italic' }}>—</span>
+                ) : (
+                  <button className={`pill-btn ${u.isActive ? 'pill-btn-accent' : 'pill-btn-secondary'}`} style={{ padding: '4px 14px', fontSize: 11 }} onClick={() => toggleStatus(u)}>
+                    {u.isActive ? 'Khoá' : 'Mở khoá'}
+                  </button>
+                )}
               </td>
             </tr>
           ))}

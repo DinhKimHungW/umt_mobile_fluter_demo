@@ -39,7 +39,7 @@ Dựa trên thiết kế, AI cần tạo Prisma Schema (`schema.prisma`) với c
 AI chú ý xử lý các logic ràng buộc sau trong Service layer:
 * **BR-01:** Chỉ cho phép đăng ký tài khoản với email có đuôi `@umt.edu.vn` hoặc `@st.umt.edu.vn`.
 * **BR-02:** Password mã hóa bcrypt.
-* **BR-03 (Canteen Cut-off):** Không cho phép Customer đặt món (Pre-order) hoặc Hủy đơn (Cancel) sau giờ `CANTEEN_CUTOFF_TIME` (lấy từ SystemConfig, vd: 09:00 AM).
+* **BR-03 (Canteen Cut-off):** Không cho phép Customer đặt món (Pre-order) hoặc Hủy đơn (Cancel) sau giờ `CANTEEN_CUTOFF_TIME` (lấy từ SystemConfig, vd: 12:00 PM).
 * **BR-04 (Slot Capacity):** Khi đặt Canteen Order, đếm số lượng đơn trong `pickup_slot_id`. Nếu >= `max_capacity`, báo lỗi (HTTP 400).
 * **BR-05 (QR One-Time):** QR code sinh ra là duy nhất. Khi Canteen Staff quét (chuyển status sang COMPLETED), QR này không được dùng lại.
 * **BR-06 (Order State Machine):** PLACED -> PREPARING -> READY -> COMPLETED. Khách chỉ được CANCEL khi ở trạng thái PLACED.

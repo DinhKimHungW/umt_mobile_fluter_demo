@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/order.dart';
-import '../../config/constants.dart';
-import '../../services/api_service.dart';
+import '../../providers/order_provider.dart';
 import '../../widgets/common_widgets.dart';
+import 'order_detail_screen.dart';
 import 'qr_ticket_screen.dart';
+import '../review/review_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -17,15 +19,12 @@ class OrdersScreen extends StatefulWidget {
 class OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _fmt = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
-  List<ShopOrder> _shopOrders = [];
-  List<CanteenOrder> _canteenOrders = [];
-  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    loadOrders();
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadOrders());
   }
 
   @override
@@ -35,35 +34,16 @@ class OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSta
   }
 
   Future<void> loadOrders() async {
-    setState(() => _loading = true);
-    try {
-      final res = await ApiService.get(ApiConstants.myOrders);
-      final data = res['data'] ?? {};
-      _shopOrders = ((data['shopOrders'] ?? []) as List).map((e) => ShopOrder.fromJson(e)).toList();
-      _canteenOrders = ((data['canteenOrders'] ?? []) as List).map((e) => CanteenOrder.fromJson(e)).toList();
-    } catch (_) {}
-    setState(() => _loading = false);
+    final provider = context.read<OrderProvider>();
+    await provider.loadOrders();
   }
-
-  List<ShopOrder> get _activeShop => _shopOrders
-      .where((o) => o.status == 'PLACED' || o.status == 'PREPARING' || o.status == 'READY')
-      .toList();
-
-  List<ShopOrder> get _historyShop => _shopOrders
-      .where((o) => o.status == 'COMPLETED' || o.status == 'CANCELLED')
-      .toList();
-
-  List<CanteenOrder> get _activeCanteen => _canteenOrders
-      .where((o) => o.status == 'PLACED' || o.status == 'PREPARING' || o.status == 'READY')
-      .toList();
-
-  List<CanteenOrder> get _historyCanteen => _canteenOrders
-      .where((o) => o.status == 'COMPLETED' || o.status == 'CANCELLED')
-      .toList();
 
   @override
   Widget build(BuildContext context) {
+    final orderProvider = context.watch<OrderProvider>();
+
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const BoldItalicText('Đơn hàng', fontSize: 20, color: AppColors.white),
         bottom: TabBar(
@@ -75,29 +55,41 @@ class OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSta
           tabs: const [Tab(text: 'Đang xử lý'), Tab(text: 'Lịch sử')],
         ),
       ),
-      body: _loading
+      body: orderProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : TabBarView(
               controller: _tabController,
               children: [
-                _buildActiveTab(),
-                _buildHistoryTab(),
+                _buildActiveTab(orderProvider),
+                _buildHistoryTab(orderProvider),
               ],
             ),
     );
   }
 
-  Widget _buildActiveTab() {
-    final active = [..._activeShop.map((o) => _OrderWrapper.shop(o)), ..._activeCanteen.map((o) => _OrderWrapper.canteen(o))];
+  Widget _buildActiveTab(OrderProvider orderProvider) {
+    final active = [
+      ...orderProvider.activeShopOrders.map((o) => _OrderWrapper.shop(o)),
+      ...orderProvider.activeCanteenOrders.map((o) => _OrderWrapper.canteen(o)),
+    ];
     if (active.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.receipt_long, size: 64, color: AppColors.textLight),
-            SizedBox(height: 12),
-            Text('Không có đơn hàng đang xử lý', style: TextStyle(color: AppColors.textLight)),
-          ],
+      return RefreshIndicator(
+        onRefresh: loadOrders,
+        child: const SingleChildScrollView(
+          physics: AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: 400,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.receipt_long, size: 64, color: AppColors.textLight),
+                  SizedBox(height: 12),
+                  Text('Không có đơn hàng đang xử lý', style: TextStyle(color: AppColors.textLight)),
+                ],
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -111,8 +103,11 @@ class OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSta
     );
   }
 
-  Widget _buildHistoryTab() {
-    final history = [..._historyShop.map((o) => _OrderWrapper.shop(o)), ..._historyCanteen.map((o) => _OrderWrapper.canteen(o))];
+  Widget _buildHistoryTab(OrderProvider orderProvider) {
+    final history = [
+      ...orderProvider.historyShopOrders.map((o) => _OrderWrapper.shop(o)),
+      ...orderProvider.historyCanteenOrders.map((o) => _OrderWrapper.canteen(o)),
+    ];
     if (history.isEmpty) {
       return const Center(child: Text('Chưa có lịch sử đơn hàng', style: TextStyle(color: AppColors.textLight)));
     }
@@ -127,59 +122,93 @@ class OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSta
   }
 
   Widget _buildOrderCard(_OrderWrapper order) {
-    return BorderedCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(order.isShop ? Icons.shopping_bag : Icons.restaurant, size: 18, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  BoldItalicText(order.isShop ? 'Shop' : 'Căn tin', fontSize: 13, color: AppColors.secondary),
-                ],
-              ),
-              StatusBadge(text: _statusText(order.status), color: _statusColor(order.status)),
-            ],
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OrderDetailScreen(
+              order: order.isShop ? order.rawShopOrder! : order.rawCanteenOrder!,
+              isShop: order.isShop,
+            ),
           ),
-          const Divider(height: 16),
-          BoldItalicText('${order.itemCount} sản phẩm', fontSize: 13),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              BoldItalicText(_fmt.format(order.total), fontSize: 16, color: AppColors.accent),
-              Text(DateFormat('dd/MM HH:mm').format(order.createdAt),
-                  style: const TextStyle(fontSize: 12, color: AppColors.textLight)),
-            ],
-          ),
-          if (order.qrCode != null) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: PillButton(
-                text: 'Xem QR nhận hàng',
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => QrTicketScreen(qrCode: order.qrCode!)),
+        );
+      },
+      child: BorderedCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(order.isShop ? Icons.shopping_bag : Icons.restaurant, size: 18, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    BoldItalicText(order.isShop ? 'Shop' : 'Căn tin', fontSize: 13, color: AppColors.secondary),
+                  ],
+                ),
+                StatusBadge(text: _statusText(order.status), color: _statusColor(order.status)),
+              ],
+            ),
+            const Divider(height: 16),
+            // Show first few item names
+            ...order.itemNames.take(3).map((name) => Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text(name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+            )),
+            if (order.itemCount > 3)
+              Text('... +${order.itemCount - 3} sản phẩm khác', style: const TextStyle(fontSize: 12, color: AppColors.textLight)),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                BoldItalicText(_fmt.format(order.total), fontSize: 16, color: AppColors.accent),
+                Text(DateFormat('dd/MM HH:mm').format(order.createdAt),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textLight)),
+              ],
+            ),
+            if (order.qrCode != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: PillButton(
+                  text: 'Xem QR nhận hàng',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => QrTicketScreen(qrCode: order.qrCode!)),
+                  ),
                 ),
               ),
-            ),
-          ],
-          if (order.status == 'PLACED') ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: PillButton(
-                text: 'Huỷ đơn',
-                backgroundColor: AppColors.accent,
-                onPressed: () => _cancelOrder(order),
+            ],
+            if (order.status == 'COMPLETED' && order.isShop) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: PillButton(
+                  text: 'Đánh giá sản phẩm',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReviewScreen(order: order.rawShopOrder!),
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
+            if (order.status == 'PLACED') ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: PillButton(
+                  text: 'Huỷ đơn',
+                  backgroundColor: AppColors.accent,
+                  onPressed: () => _cancelOrder(order),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -198,20 +227,17 @@ class OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSta
     );
     if (confirmed != true) return;
 
-    try {
-      await ApiService.post(ApiConstants.cancelOrder(order.id), body: {});
-      loadOrders();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã huỷ đơn hàng'), backgroundColor: AppColors.success),
+    final ok = await context.read<OrderProvider>().cancelOrder(
+          order.id,
+          isShop: order.isShop,
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi: $e'), backgroundColor: AppColors.accent),
-        );
-      }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ok ? 'Đã huỷ đơn hàng' : 'Không thể huỷ đơn'),
+          backgroundColor: ok ? AppColors.success : AppColors.accent,
+        ),
+      );
     }
   }
 
@@ -243,18 +269,24 @@ class _OrderWrapper {
   final String status;
   final double total;
   final int itemCount;
+  final List<String> itemNames;
   final DateTime createdAt;
   final String? qrCode;
   final bool isShop;
+  final ShopOrder? rawShopOrder;
+  final CanteenOrder? rawCanteenOrder;
 
   _OrderWrapper({
     required this.id,
     required this.status,
     required this.total,
     required this.itemCount,
+    required this.itemNames,
     required this.createdAt,
     this.qrCode,
     required this.isShop,
+    this.rawShopOrder,
+    this.rawCanteenOrder,
   });
 
   factory _OrderWrapper.shop(ShopOrder o) => _OrderWrapper(
@@ -262,9 +294,11 @@ class _OrderWrapper {
         status: o.status,
         total: o.totalAmount,
         itemCount: o.items.length,
+        itemNames: o.items.map((i) => '${i.displayName} x${i.quantity}').toList(),
         createdAt: o.createdAt,
         qrCode: o.qrCode,
         isShop: true,
+        rawShopOrder: o,
       );
 
   factory _OrderWrapper.canteen(CanteenOrder o) => _OrderWrapper(
@@ -272,8 +306,10 @@ class _OrderWrapper {
         status: o.status,
         total: o.totalAmount,
         itemCount: o.items.length,
+        itemNames: o.items.map((i) => '${i.displayName} x${i.quantity}').toList(),
         createdAt: o.createdAt,
         qrCode: o.qrCode,
         isShop: false,
+        rawCanteenOrder: o,
       );
 }

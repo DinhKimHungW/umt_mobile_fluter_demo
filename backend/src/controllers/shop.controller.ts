@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from "express";
-import { ShopService, CartService } from "../services/shop.service";
+import { ShopService, CartService, ReviewService } from "../services/shop.service";
 
 const shopService = new ShopService();
 const cartService = new CartService();
+const reviewService = new ReviewService();
 
 export class ShopController {
   async getActiveBanners(_req: Request, res: Response, next: NextFunction) {
@@ -42,6 +43,16 @@ export class ShopController {
   async getProductById(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await shopService.getProductById(req.params.id);
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getFeaturedProducts(req: Request, res: Response, next: NextFunction) {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      const data = await shopService.getFeaturedProducts(limit);
       res.json({ success: true, data });
     } catch (err) {
       next(err);
@@ -102,6 +113,42 @@ export class CartController {
         message: "Đặt hàng thành công",
         data,
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+}
+
+export class ReviewController {
+  async createReview(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.userId;
+      const data = await reviewService.createReview(userId, req.body);
+      res.status(201).json({ success: true, message: "Đánh giá thành công", data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getProductReviews(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { page, limit } = req.query;
+      const data = await reviewService.getProductReviews(
+        req.params.id,
+        page ? parseInt(page as string) : 1,
+        limit ? parseInt(limit as string) : 20
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getOrderReviews(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.userId;
+      const data = await reviewService.getOrderReviews(req.params.orderId, userId);
+      res.json({ success: true, data });
     } catch (err) {
       next(err);
     }

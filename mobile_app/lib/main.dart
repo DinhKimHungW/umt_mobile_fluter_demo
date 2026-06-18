@@ -3,7 +3,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'config/theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/canteen_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/order_provider.dart';
+import 'providers/shop_provider.dart';
 import 'providers/staff_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main_screen.dart';
@@ -24,6 +27,9 @@ class UMTApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => ShopProvider()),
+        ChangeNotifierProvider(create: (_) => CanteenProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProvider(create: (_) => StaffProvider()),
       ],
       child: MaterialApp(
@@ -48,7 +54,7 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
-    if (auth.isLoading) {
+    if (auth.isInitializing) {
       return const Scaffold(
         body: Center(
           child: Column(

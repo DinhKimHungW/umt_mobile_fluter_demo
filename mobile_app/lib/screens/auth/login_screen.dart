@@ -62,17 +62,14 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Background — UMT campus image placeholder with blur overlay
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.3),
-                  AppColors.background,
-                ],
-              ),
+          // Background — UMT campus image
+          Opacity(
+            opacity: 0.08,
+            child: Image.asset(
+              'assets/images/umt_background.png',
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
             ),
           ),
           Center(
@@ -150,19 +147,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Text(
                         'Quên mật khẩu?',
                         style: TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline, fontSize: 13),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Login Google button
-                    OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.g_mobiledata, size: 24),
-                      label: const Text('Login with Google'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.white,
-                        side: const BorderSide(color: AppColors.white),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
                       ),
                     ),
                     const SizedBox(height: 20),

@@ -64,7 +64,9 @@ export default function CategoriesPage() {
               <td>{item.description || '-'}</td>
               <td>
                 <button onClick={() => openEdit(item)} style={{ border: 'none', background: 'none', cursor: 'pointer', marginRight: 8 }}><FiEdit2 color="#0084FF" /></button>
-                <button onClick={() => handleDelete(item.id)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><FiTrash2 color="#E54D4D" /></button>
+                {item.name !== 'Chưa phân loại' && (
+                  <button onClick={() => handleDelete(item.id)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><FiTrash2 color="#E54D4D" /></button>
+                )}
               </td>
             </tr>
           ))}

@@ -15,6 +15,7 @@ const ctrl = new StaffController();
 // All staff routes require CANTEEN_STAFF or ADMIN role
 router.use(authenticate, authorize("CANTEEN_STAFF", "ADMIN"));
 
+router.get("/staff/menu", ctrl.getMenu);
 router.get("/staff/orders", ctrl.getOrders);
 router.patch(
   "/staff/orders/:type/:id/status",

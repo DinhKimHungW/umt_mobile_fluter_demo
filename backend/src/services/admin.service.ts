@@ -52,6 +52,10 @@ export class AdminUserService {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundError("Người dùng không tồn tại");
 
+    if (user.role === "ADMIN" && !isActive) {
+      throw new BadRequestError("Không thể khoá tài khoản Admin");
+    }
+
     return prisma.user.update({
       where: { id: userId },
       data: { isActive },
@@ -87,12 +91,44 @@ export class AdminCategoryService {
   async delete(id: string) {
     const cat = await prisma.category.findUnique({ where: { id } });
     if (!cat) throw new NotFoundError("Danh mục không tồn tại");
+
+    // Không cho xoá danh mục mặc định
+    const DEFAULT_CATEGORY_NAME = "Chưa phân loại";
+    if (cat.name === DEFAULT_CATEGORY_NAME) {
+      throw new BadRequestError("Không thể xoá danh mục mặc định");
+    }
+
+    // Chuyển sản phẩm sang danh mục mặc định trước khi xoá
+    let defaultCat = await prisma.category.findUnique({ where: { name: DEFAULT_CATEGORY_NAME } });
+    if (!defaultCat) {
+      defaultCat = await prisma.category.create({
+        data: { name: DEFAULT_CATEGORY_NAME, description: "Danh mục mặc định cho sản phẩm chưa phân loại" },
+      });
+    }
+
+    await prisma.product.updateMany({
+      where: { categoryId: id },
+      data: { categoryId: defaultCat.id },
+    });
+
     await prisma.category.delete({ where: { id } });
     return { deleted: true };
   }
 }
 
 export class AdminProductService {
+  async getAll() {
+    return prisma.product.findMany({
+      include: {
+        category: true,
+        variants: {
+          include: { stockBatches: { orderBy: { createdAt: "asc" } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
   async create(data: {
     categoryId: string;
     name: string;
@@ -101,15 +137,16 @@ export class AdminProductService {
     imageUrl?: string;
     stockQuantity?: number;
     expiryDate?: string | null;
-    variants?: { size?: string; color?: string; priceModifier: number; stockQuantity: number }[];
+    variants?: { size?: string; color?: string; priceModifier: number; stockQuantity: number; expiryDate?: string | null }[];
   }) {
     const cat = await prisma.category.findUnique({ where: { id: data.categoryId } });
     if (!cat) throw new NotFoundError("Danh mục không tồn tại");
 
-    // If no variants provided, auto-create a default variant
     const variantsToCreate = data.variants && data.variants.length > 0
       ? data.variants
       : [{ priceModifier: 0, stockQuantity: data.stockQuantity ?? 0 }];
+
+    const expiry = data.expiryDate ? new Date(data.expiryDate) : null;
 
     return prisma.product.create({
       data: {
@@ -118,10 +155,29 @@ export class AdminProductService {
         description: data.description,
         basePrice: data.basePrice,
         imageUrl: data.imageUrl,
-        expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
-        variants: { create: variantsToCreate },
+        variants: {
+          create: variantsToCreate.map((v) => ({
+            size: v.size,
+            color: v.color,
+            priceModifier: v.priceModifier ?? 0,
+            stockQuantity: v.stockQuantity,
+            stockBatches: v.stockQuantity > 0
+              ? {
+                  create: [{
+                    quantity: v.stockQuantity,
+                    expiryDate: (v as any).expiryDate !== undefined
+                      ? ((v as any).expiryDate ? new Date((v as any).expiryDate) : null)
+                      : expiry,
+                  }],
+                }
+              : undefined,
+          })),
+        },
       },
-      include: { category: true, variants: true },
+      include: {
+        category: true,
+        variants: { include: { stockBatches: { orderBy: { createdAt: "asc" } } } },
+      },
     });
   }
 
@@ -136,23 +192,26 @@ export class AdminProductService {
       isActive?: boolean;
       stockQuantity?: number;
       expiryDate?: string | null;
-      variants?: { size?: string; color?: string; priceModifier: number; stockQuantity: number }[];
+      variants?: { size?: string; color?: string; priceModifier: number; stockQuantity: number; expiryDate?: string | null }[];
     }
   ) {
-    const product = await prisma.product.findUnique({ where: { id } });
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: { variants: { include: { stockBatches: true } } },
+    });
     if (!product) throw new NotFoundError("Sản phẩm không tồn tại");
 
     const { variants, stockQuantity, expiryDate, ...productData } = data;
 
-    // Clean empty imageUrl
     if (productData.imageUrl === "") {
       productData.imageUrl = undefined;
     }
 
-    // Determine variants to save
     const variantsToSave = variants && variants.length > 0
       ? variants
       : [{ priceModifier: 0, stockQuantity: stockQuantity ?? 0 }];
+
+    const globalExpiry = expiryDate !== undefined ? (expiryDate ? new Date(expiryDate) : null) : null;
 
     return prisma.$transaction(async (tx) => {
       await tx.productVariant.deleteMany({ where: { productId: id } });
@@ -160,10 +219,68 @@ export class AdminProductService {
         where: { id },
         data: {
           ...productData,
-          expiryDate: expiryDate !== undefined ? (expiryDate ? new Date(expiryDate) : null) : undefined,
-          variants: { create: variantsToSave },
+          variants: {
+            create: variantsToSave.map((v) => ({
+              size: v.size,
+              color: v.color,
+              priceModifier: v.priceModifier ?? 0,
+              stockQuantity: v.stockQuantity,
+              stockBatches: v.stockQuantity > 0
+                ? {
+                    create: [{
+                      quantity: v.stockQuantity,
+                      expiryDate: (v as any).expiryDate !== undefined
+                        ? ((v as any).expiryDate ? new Date((v as any).expiryDate) : null)
+                        : globalExpiry,
+                    }],
+                  }
+                : undefined,
+            })),
+          },
         },
-        include: { category: true, variants: true },
+        include: {
+          category: true,
+          variants: { include: { stockBatches: { orderBy: { createdAt: "asc" } } } },
+        },
+      });
+    });
+  }
+
+  /**
+   * Nhập thêm hàng (restock) cho một biến thể cụ thể.
+   * Tạo lô hàng mới với số lượng và HSD riêng biệt.
+   */
+  async restock(productId: string, data: {
+    variantId: string;
+    quantity: number;
+    expiryDate?: string | null;
+  }) {
+    const variant = await prisma.productVariant.findFirst({
+      where: { id: data.variantId, productId },
+    });
+    if (!variant) throw new NotFoundError("Biến thể không tồn tại hoặc không thuộc sản phẩm này");
+    if (data.quantity <= 0) throw new BadRequestError("Số lượng nhập thêm phải > 0");
+
+    return prisma.$transaction(async (tx) => {
+      await tx.stockBatch.create({
+        data: {
+          variantId: data.variantId,
+          quantity: data.quantity,
+          expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
+        },
+      });
+
+      await tx.productVariant.update({
+        where: { id: data.variantId },
+        data: { stockQuantity: { increment: data.quantity } },
+      });
+
+      return tx.product.findUnique({
+        where: { id: productId },
+        include: {
+          category: true,
+          variants: { include: { stockBatches: { orderBy: { createdAt: "asc" } } } },
+        },
       });
     });
   }
@@ -251,11 +368,173 @@ export class AdminMenuService {
     });
   }
 
+  async createMenuWeek(weekData: { date: string; dishIds: string[] }[]) {
+    // Validate all referenced dishes exist in one query
+    const allDishIds = [...new Set(weekData.flatMap((d) => d.dishIds))];
+    if (allDishIds.length > 0) {
+      const found = await prisma.dish.findMany({ where: { id: { in: allDishIds } }, select: { id: true } });
+      const foundSet = new Set(found.map((d) => d.id));
+      for (const id of allDishIds) {
+        if (!foundSet.has(id)) throw new NotFoundError(`Món ${id} không tồn tại`);
+      }
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const results = [];
+      for (const { date, dishIds } of weekData) {
+        const d = new Date(date);
+        const existing = await tx.menuDay.findUnique({ where: { date: d } });
+
+        if (existing) {
+          // Remove old dish links
+          await tx.menuDayDish.deleteMany({ where: { menuDayId: existing.id } });
+          if (dishIds.length > 0) {
+            const updated = await tx.menuDay.update({
+              where: { id: existing.id },
+              data: { dishes: { create: dishIds.map((dishId) => ({ dishId })) } },
+              include: { dishes: { include: { dish: true } } },
+            });
+            results.push(updated);
+          } else {
+            // No dishes → remove the menu day entirely
+            await tx.menuDay.delete({ where: { id: existing.id } });
+          }
+        } else if (dishIds.length > 0) {
+          const created = await tx.menuDay.create({
+            data: { date: d, dishes: { create: dishIds.map((dishId) => ({ dishId })) } },
+            include: { dishes: { include: { dish: true } } },
+          });
+          results.push(created);
+        }
+      }
+      return results;
+    });
+  }
+
+  async updateMenuDay(id: string, dishIds: string[]) {
+    const md = await prisma.menuDay.findUnique({ where: { id } });
+    if (!md) throw new NotFoundError("Menu day không tồn tại");
+
+    if (dishIds.length > 0) {
+      const found = await prisma.dish.findMany({ where: { id: { in: dishIds } }, select: { id: true } });
+      const foundSet = new Set(found.map((d) => d.id));
+      for (const did of dishIds) {
+        if (!foundSet.has(did)) throw new NotFoundError(`Món ${did} không tồn tại`);
+      }
+    }
+
+    return prisma.$transaction(async (tx) => {
+      await tx.menuDayDish.deleteMany({ where: { menuDayId: id } });
+      return tx.menuDay.update({
+        where: { id },
+        data: { dishes: { create: dishIds.map((dishId) => ({ dishId })) } },
+        include: { dishes: { include: { dish: true } } },
+      });
+    });
+  }
+
   async deleteMenuDay(id: string) {
     const md = await prisma.menuDay.findUnique({ where: { id } });
     if (!md) throw new NotFoundError("Menu day không tồn tại");
     await prisma.menuDay.delete({ where: { id } });
     return { deleted: true };
+  }
+}
+
+export class AdminOrderService {
+  async getOrders(page = 1, limit = 20, type?: string, status?: string, search?: string) {
+    const skip = (page - 1) * limit;
+
+    const userSelect = {
+      id: true, email: true, role: true, profile: true,
+    };
+
+    const shopWhere: any = {};
+    const canteenWhere: any = {};
+    if (status) {
+      shopWhere.status = status;
+      canteenWhere.status = status;
+    }
+    if (search) {
+      shopWhere.OR = [
+        { id: { contains: search, mode: "insensitive" } },
+        { qrCode: { contains: search, mode: "insensitive" } },
+        { user: { email: { contains: search, mode: "insensitive" } } },
+        { user: { profile: { fullName: { contains: search, mode: "insensitive" } } } },
+      ];
+      canteenWhere.OR = [
+        { id: { contains: search, mode: "insensitive" } },
+        { qrCode: { contains: search, mode: "insensitive" } },
+        { user: { email: { contains: search, mode: "insensitive" } } },
+        { user: { profile: { fullName: { contains: search, mode: "insensitive" } } } },
+      ];
+    }
+
+    let shopOrders: any[] = [];
+    let canteenOrders: any[] = [];
+    let shopTotal = 0;
+    let canteenTotal = 0;
+
+    if (!type || type === "shop") {
+      [shopOrders, shopTotal] = await Promise.all([
+        prisma.shopOrder.findMany({
+          where: shopWhere,
+          include: { items: { include: { variant: { include: { product: true } } } }, user: { select: userSelect } },
+          orderBy: { createdAt: "desc" },
+          skip: type === "shop" ? skip : 0,
+          take: type === "shop" ? limit : 1000,
+        }),
+        prisma.shopOrder.count({ where: shopWhere }),
+      ]);
+    }
+
+    if (!type || type === "canteen") {
+      [canteenOrders, canteenTotal] = await Promise.all([
+        prisma.canteenOrder.findMany({
+          where: canteenWhere,
+          include: { items: { include: { dish: true } }, pickupSlot: true, user: { select: userSelect } },
+          orderBy: { createdAt: "desc" },
+          skip: type === "canteen" ? skip : 0,
+          take: type === "canteen" ? limit : 1000,
+        }),
+        prisma.canteenOrder.count({ where: canteenWhere }),
+      ]);
+    }
+
+    const merged = [
+      ...shopOrders.map((o: any) => ({ ...o, type: "shop" as const })),
+      ...canteenOrders.map((o: any) => ({ ...o, type: "canteen" as const })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    const total = shopTotal + canteenTotal;
+    const paged = type ? merged : merged.slice(skip, skip + limit);
+
+    return {
+      orders: paged,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async getOrderById(type: string, id: string) {
+    const userSelect = {
+      id: true, email: true, role: true, profile: true,
+    };
+
+    if (type === "shop") {
+      const order = await prisma.shopOrder.findUnique({
+        where: { id },
+        include: { items: { include: { variant: { include: { product: true } } } }, user: { select: userSelect } },
+      });
+      if (!order) throw new NotFoundError("Đơn hàng không tồn tại");
+      return { ...order, type: "shop" };
+    } else {
+      const order = await prisma.canteenOrder.findUnique({
+        where: { id },
+        include: { items: { include: { dish: true } }, pickupSlot: true, user: { select: userSelect } },
+      });
+      if (!order) throw new NotFoundError("Đơn hàng không tồn tại");
+      return { ...order, type: "canteen" };
+    }
   }
 }
 
@@ -299,11 +578,60 @@ export class AdminConfigService {
   }
 }
 
+export class AdminReviewService {
+  async getReviews(page = 1, limit = 20, productId?: string) {
+    const where: any = {};
+    if (productId) where.productId = productId;
+
+    const skip = (page - 1) * limit;
+    const [reviews, total] = await Promise.all([
+      prisma.review.findMany({
+        where,
+        include: {
+          user: { include: { profile: true } },
+          product: true,
+          order: { select: { id: true, createdAt: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.review.count({ where }),
+    ]);
+
+    return {
+      reviews: reviews.map((r) => ({
+        id: r.id,
+        rating: r.rating,
+        comment: r.comment,
+        createdAt: r.createdAt,
+        user: {
+          id: r.user.id,
+          email: r.user.email,
+          fullName: r.user.profile?.fullName || "Ẩn danh",
+        },
+        product: { id: r.product.id, name: r.product.name, imageUrl: r.product.imageUrl },
+        orderId: r.order.id,
+      })),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async deleteReview(id: string) {
+    await prisma.review.delete({ where: { id } });
+    return { deleted: true };
+  }
+}
+
 export class AdminReportService {
   async getRevenue(startDate?: string, endDate?: string, type = "all") {
     const dateFilter: any = {};
     if (startDate) dateFilter.gte = new Date(startDate);
-    if (endDate) dateFilter.lte = new Date(endDate);
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999);
+      dateFilter.lte = end;
+    }
 
     const hasDateFilter = Object.keys(dateFilter).length > 0;
 

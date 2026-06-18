@@ -2,6 +2,21 @@ import prisma from "../config/database";
 import { BadRequestError, NotFoundError } from "../utils/errors";
 import { v4 as uuidv4 } from "uuid";
 
+const DEFAULT_PICKUP_SLOTS = [
+  { startTime: "10:30", endTime: "11:00", maxCapacity: 20 },
+  { startTime: "11:00", endTime: "11:30", maxCapacity: 30 },
+  { startTime: "11:30", endTime: "12:00", maxCapacity: 30 },
+  { startTime: "12:00", endTime: "12:30", maxCapacity: 30 },
+  { startTime: "12:30", endTime: "13:00", maxCapacity: 20 },
+  { startTime: "13:00", endTime: "13:30", maxCapacity: 15 },
+];
+
+async function ensureDefaultPickupSlots() {
+  const count = await prisma.pickupSlot.count();
+  if (count > 0) return;
+  await prisma.pickupSlot.createMany({ data: DEFAULT_PICKUP_SLOTS });
+}
+
 export class CanteenService {
   /**
    * Get menu by date range
@@ -9,6 +24,7 @@ export class CanteenService {
   async getMenu(startDate: string, endDate: string) {
     const start = new Date(startDate);
     const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
 
     return prisma.menuDay.findMany({
       where: {
@@ -27,6 +43,7 @@ export class CanteenService {
    * Get available pickup slots
    */
   async getSlots() {
+    await ensureDefaultPickupSlots();
     return prisma.pickupSlot.findMany({
       orderBy: { startTime: "asc" },
     });
@@ -101,7 +118,7 @@ export class CanteenService {
     const config = await prisma.systemConfig.findUnique({
       where: { key: "CANTEEN_CUTOFF_TIME" },
     });
-    const cutoffStr = config?.value || "09:00";
+    const cutoffStr = config?.value || "12:00";
     const [cutoffH, cutoffM] = cutoffStr.split(":").map(Number);
 
     const now = new Date();
@@ -130,6 +147,7 @@ export class CanteenService {
    * BR-04: Slot capacity
    */
   private async validateSlotCapacity(pickupSlotId: string, orderDate: Date) {
+    await ensureDefaultPickupSlots();
     const slot = await prisma.pickupSlot.findUnique({
       where: { id: pickupSlotId },
     });
@@ -248,7 +266,7 @@ export class OrderService {
     const config = await prisma.systemConfig.findUnique({
       where: { key: "CANTEEN_CUTOFF_TIME" },
     });
-    const cutoffStr = config?.value || "09:00";
+    const cutoffStr = config?.value || "12:00";
     const [cutoffH, cutoffM] = cutoffStr.split(":").map(Number);
 
     const now = new Date();
@@ -286,6 +304,13 @@ export class OrderService {
     return prisma.$transaction(async (tx) => {
       // Hoàn lại stock
       for (const item of order.items) {
+        await tx.stockBatch.create({
+          data: {
+            variantId: item.variantId,
+            quantity: item.quantity,
+            expiryDate: null,
+          },
+        });
         await tx.productVariant.update({
           where: { id: item.variantId },
           data: { stockQuantity: { increment: item.quantity } },
@@ -298,5 +323,23 @@ export class OrderService {
         include: { items: { include: { variant: { include: { product: true } } } } },
       });
     });
+  }
+
+  async getOrderById(userId: string, orderId: string) {
+    // Try shop order
+    const shopOrder = await prisma.shopOrder.findFirst({
+      where: { id: orderId, userId },
+      include: { items: { include: { variant: { include: { product: true } } } } },
+    });
+    if (shopOrder) return { ...shopOrder, type: "shop" };
+
+    // Try canteen order
+    const canteenOrder = await prisma.canteenOrder.findFirst({
+      where: { id: orderId, userId },
+      include: { items: { include: { dish: true } }, pickupSlot: true },
+    });
+    if (canteenOrder) return { ...canteenOrder, type: "canteen" };
+
+    throw new NotFoundError("Đơn hàng không tồn tại");
   }
 }

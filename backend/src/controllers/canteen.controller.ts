@@ -70,4 +70,14 @@ export class OrderController {
       next(err);
     }
   }
+
+  async getOrderById(req: Request, res: Response, next: NextFunction) {
+    try {
+      const userId = req.user!.userId;
+      const data = await orderService.getOrderById(userId, req.params.id);
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
 }

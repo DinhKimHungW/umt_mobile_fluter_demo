@@ -63,7 +63,7 @@ Hệ thống **UMT Campus Marketplace & Canteen** là nền tảng đặt hàng 
 
 | # | Use Case | Mô tả |
 |---|----------|-------|
-| UC-C12 | Đặt suất ăn | Chọn ngày + khung giờ + danh sách món → đặt đơn. Validate: không đặt ngày quá khứ, không quá giờ cutoff (09:00), slot chưa đầy, món chưa hết |
+| UC-C12 | Đặt suất ăn | Chọn ngày + khung giờ + danh sách món → đặt đơn. Validate: không đặt ngày quá khứ, không quá giờ cutoff (12:00), slot chưa đầy, món chưa hết |
 | UC-C13 | Xem QR ticket | Hiển thị mã QR để nhân viên quét khi nhận đồ |
 
 #### 3.2.4. Quản lý đơn hàng
@@ -181,7 +181,7 @@ Hệ thống **UMT Campus Marketplace & Canteen** là nền tảng đặt hàng 
 | UC-SYS04 | Mã hóa mật khẩu | Bcrypt hash mật khẩu (10 rounds) khi đăng ký / đổi mật khẩu |
 | UC-SYS05 | Kiểm tra sản phẩm hết hạn | Tự động chặn thêm giỏ hàng / thanh toán nếu sản phẩm đã quá hạn sử dụng |
 | UC-SYS06 | Kiểm tra tồn kho | Validate số lượng tồn kho khi thêm vào giỏ và khi thanh toán |
-| UC-SYS07 | Kiểm tra giờ cutoff căn tin | Chặn đặt suất ăn nếu quá giờ cutoff (mặc định 09:00) cho cùng ngày |
+| UC-SYS07 | Kiểm tra giờ cutoff căn tin | Chặn đặt suất ăn nếu quá giờ cutoff (mặc định 12:00) cho cùng ngày |
 | UC-SYS08 | Kiểm tra sức chứa slot | Chặn đặt nếu khung giờ đã đầy |
 | UC-SYS09 | Sinh mã QR | Tạo mã QR dạng "SHOP-{UUID}" hoặc "CANTEEN-{UUID}" khi đặt hàng |
 | UC-SYS10 | Quản lý OTP | Sinh OTP 6 số ngẫu nhiên, lưu hash, hết hạn sau 10 phút |
@@ -226,7 +226,7 @@ Hệ thống **UMT Campus Marketplace & Canteen** là nền tảng đặt hàng 
 | BR-07 | Kiểm tra tồn kho | Validate khi thêm giỏ + khi checkout (double-check) |
 | BR-08 | Sản phẩm hết hạn | expiryDate < today → chặn thêm giỏ + chặn thanh toán |
 | BR-09 | Bảo vệ xóa sản phẩm | Không xóa được nếu có đơn PLACED/PREPARING/READY |
-| BR-10 | Cutoff căn tin | Không đặt suất ăn sau 09:00 cho cùng ngày |
+| BR-10 | Cutoff căn tin | Không đặt suất ăn sau 12:00 cho cùng ngày |
 | BR-11 | Slot capacity | Không đặt nếu khung giờ đã đạt sức chứa tối đa |
 | BR-12 | Không đặt ngày quá khứ | Canteen order: ngày phải ≥ hôm nay |
 | BR-13 | Phương thức thanh toán | BANKING, E_WALLET, CASH |

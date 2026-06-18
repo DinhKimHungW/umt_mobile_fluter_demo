@@ -30,6 +30,7 @@ class _CartScreenState extends State<CartScreen> {
     final cart = cartProvider.cart;
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const BoldItalicText('Giỏ hàng', fontSize: 20, color: AppColors.white),
       ),
@@ -158,7 +159,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   void _showCheckoutDialog() {
-    String method = 'BANKING';
+    String method = 'CASH';
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -175,21 +176,32 @@ class _CartScreenState extends State<CartScreen> {
               children: [
                 const BoldItalicText('Chọn phương thức thanh toán', fontSize: 18),
                 const SizedBox(height: 16),
-                RadioGroup<String>(
+                // COD - active
+                RadioListTile<String>(
+                  value: 'CASH',
                   groupValue: method,
                   onChanged: (v) { if (v != null) setModalState(() => method = v); },
-                  child: Column(
-                    children: [
-                      ('BANKING', 'Chuyển khoản ngân hàng', Icons.account_balance),
-                      ('E_WALLET', 'Ví điện tử', Icons.account_balance_wallet),
-                      ('CASH', 'Tiền mặt', Icons.money),
-                    ].map((e) => RadioListTile<String>(
-                          value: e.$1,
-                          title: Text(e.$2),
-                          secondary: Icon(e.$3, color: AppColors.primary),
-                          activeColor: AppColors.primary,
-                        )).toList(),
-                  ),
+                  title: const Text('Tiền mặt (COD)'),
+                  secondary: const Icon(Icons.money, color: AppColors.primary),
+                  activeColor: AppColors.primary,
+                ),
+                // Banking - maintenance
+                RadioListTile<String>(
+                  value: 'BANKING',
+                  groupValue: method,
+                  onChanged: null,
+                  title: const Text('Chuyển khoản ngân hàng', style: TextStyle(color: AppColors.textLight)),
+                  subtitle: const Text('Đang bảo trì', style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+                  secondary: Icon(Icons.account_balance, color: Colors.grey[400]),
+                ),
+                // E-Wallet - maintenance
+                RadioListTile<String>(
+                  value: 'E_WALLET',
+                  groupValue: method,
+                  onChanged: null,
+                  title: const Text('Ví điện tử', style: TextStyle(color: AppColors.textLight)),
+                  subtitle: const Text('Đang bảo trì', style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+                  secondary: Icon(Icons.account_balance_wallet, color: Colors.grey[400]),
                 ),
                 const SizedBox(height: 16),
                 PillButton(

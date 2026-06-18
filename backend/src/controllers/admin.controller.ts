@@ -5,8 +5,10 @@ import {
   AdminProductService,
   AdminDishService,
   AdminMenuService,
+  AdminOrderService,
   AdminBannerService,
   AdminConfigService,
+  AdminReviewService,
   AdminReportService,
 } from "../services/admin.service";
 
@@ -15,8 +17,10 @@ const catSvc = new AdminCategoryService();
 const prodSvc = new AdminProductService();
 const dishSvc = new AdminDishService();
 const menuSvc = new AdminMenuService();
+const orderSvc = new AdminOrderService();
 const bannerSvc = new AdminBannerService();
 const configSvc = new AdminConfigService();
+const reviewSvc = new AdminReviewService();
 const reportSvc = new AdminReportService();
 
 // ─── Users ──────────────────────────────────────────────
@@ -95,6 +99,15 @@ export class AdminCategoryController {
 
 // ─── Products ───────────────────────────────────────────
 export class AdminProductController {
+  async getAll(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await prodSvc.getAll();
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await prodSvc.create(req.body);
@@ -117,6 +130,15 @@ export class AdminProductController {
     try {
       await prodSvc.delete(req.params.id);
       res.json({ success: true, message: "Xóa thành công" });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async restock(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await prodSvc.restock(req.params.id, req.body);
+      res.json({ success: true, message: "Nhập thêm hàng thành công", data });
     } catch (err) {
       next(err);
     }
@@ -174,6 +196,24 @@ export class AdminMenuController {
     }
   }
 
+  async createWeek(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await menuSvc.createMenuWeek(req.body.weekData);
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await menuSvc.updateMenuDay(req.params.id, req.body.dishIds);
+      res.json({ success: true, message: "Cập nhật thành công", data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getAll(req: Request, res: Response, next: NextFunction) {
     try {
       const { startDate, endDate } = req.query;
@@ -191,6 +231,34 @@ export class AdminMenuController {
     try {
       await menuSvc.deleteMenuDay(req.params.id);
       res.json({ success: true, message: "Xóa thành công" });
+    } catch (err) {
+      next(err);
+    }
+  }
+}
+
+// ─── Orders ─────────────────────────────────────────────
+export class AdminOrderController {
+  async getOrders(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { page, limit, type, status, search } = req.query;
+      const data = await orderSvc.getOrders(
+        page ? parseInt(page as string) : 1,
+        limit ? parseInt(limit as string) : 20,
+        type as string,
+        status as string,
+        search as string
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getOrderById(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await orderSvc.getOrderById(req.params.type, req.params.id);
+      res.json({ success: true, data });
     } catch (err) {
       next(err);
     }
@@ -251,6 +319,32 @@ export class AdminConfigController {
     try {
       const data = await configSvc.update(req.params.key, req.body.value);
       res.json({ success: true, message: "Cập nhật thành công", data });
+    } catch (err) {
+      next(err);
+    }
+  }
+}
+
+// ─── Reviews ────────────────────────────────────────────
+export class AdminReviewController {
+  async getReviews(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { page, limit, productId } = req.query;
+      const data = await reviewSvc.getReviews(
+        page ? parseInt(page as string) : 1,
+        limit ? parseInt(limit as string) : 20,
+        productId as string
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async deleteReview(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await reviewSvc.deleteReview(req.params.id);
+      res.json({ success: true, data });
     } catch (err) {
       next(err);
     }

@@ -6,14 +6,17 @@ import '../services/api_service.dart';
 class AuthProvider extends ChangeNotifier {
   User? _user;
   bool _isLoading = false;
+  bool _isInitializing = true;
   String? _error;
 
   User? get user => _user;
   bool get isLoading => _isLoading;
+  bool get isInitializing => _isInitializing;
   String? get error => _error;
   bool get isLoggedIn => ApiService.isLoggedIn;
 
   Future<void> init() async {
+    _isInitializing = true;
     await ApiService.loadToken();
     if (ApiService.isLoggedIn) {
       try {
@@ -23,6 +26,7 @@ class AuthProvider extends ChangeNotifier {
         await ApiService.clearToken();
       }
     }
+    _isInitializing = false;
     notifyListeners();
   }
 

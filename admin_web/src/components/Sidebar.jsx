@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FiHome, FiShoppingBag, FiUsers, FiImage, FiSettings, FiBarChart2, FiLogOut, FiList, FiCoffee, FiPackage } from 'react-icons/fi';
+import { FiHome, FiShoppingBag, FiUsers, FiImage, FiSettings, FiBarChart2, FiLogOut, FiList, FiCoffee, FiPackage, FiStar } from 'react-icons/fi';
 
 const allLinks = [
   { to: '/', icon: FiHome, label: 'Dashboard', roles: ['ADMIN', 'CANTEEN_STAFF'] },
@@ -9,6 +9,7 @@ const allLinks = [
   { to: '/products', icon: FiPackage, label: 'Sản phẩm', roles: ['ADMIN'] },
   { to: '/dishes', icon: FiCoffee, label: 'Món ăn', roles: ['ADMIN'] },
   { to: '/menu', icon: FiCoffee, label: 'Thực đơn', roles: ['ADMIN', 'CANTEEN_STAFF'] },
+  { to: '/reviews', icon: FiStar, label: 'Đánh giá', roles: ['ADMIN'] },
   { to: '/users', icon: FiUsers, label: 'Người dùng', roles: ['ADMIN'] },
   { to: '/banners', icon: FiImage, label: 'Banner', roles: ['ADMIN'] },
   { to: '/config', icon: FiSettings, label: 'Cấu hình', roles: ['ADMIN'] },

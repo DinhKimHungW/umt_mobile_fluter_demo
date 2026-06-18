@@ -43,6 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = auth.user;
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const BoldItalicText('Tài khoản', fontSize: 20, color: AppColors.white),
         actions: [

@@ -4,6 +4,26 @@ import { StaffService } from "../services/staff.service";
 const staffService = new StaffService();
 
 export class StaffController {
+  async getMenu(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { startDate, endDate } = req.query;
+      if (!startDate || !endDate) {
+        res.status(400).json({
+          success: false,
+          message: "Vui lòng cung cấp startDate và endDate",
+        });
+        return;
+      }
+      const data = await staffService.getMenu(
+        startDate as string,
+        endDate as string
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getOrders(req: Request, res: Response, next: NextFunction) {
     try {
       const { date, slotId } = req.query;

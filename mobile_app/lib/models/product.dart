@@ -20,6 +20,9 @@ class Product {
   final DateTime? expiryDate;
   final Category? category;
   final List<ProductVariant> variants;
+  final int totalSold;
+  final double averageRating;
+  final int reviewCount;
 
   Product({
     required this.id,
@@ -31,6 +34,9 @@ class Product {
     this.expiryDate,
     this.category,
     this.variants = const [],
+    this.totalSold = 0,
+    this.averageRating = 0,
+    this.reviewCount = 0,
   });
 
   /// Parse comma-separated imageUrl into a list of URLs
@@ -63,6 +69,9 @@ class Product {
       variants: json['variants'] != null
           ? (json['variants'] as List).map((v) => ProductVariant.fromJson(v)).toList()
           : [],
+      totalSold: json['totalSold'] ?? 0,
+      averageRating: (json['averageRating'] as num?)?.toDouble() ?? 0,
+      reviewCount: json['reviewCount'] ?? 0,
     );
   }
 }

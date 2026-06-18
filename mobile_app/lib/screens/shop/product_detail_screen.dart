@@ -114,6 +114,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           backgroundColor: ok ? AppColors.success : AppColors.accent,
         ),
       );
+      if (ok) {
+        Navigator.pop(context);
+      }
     }
   }
 
@@ -165,6 +168,44 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               const BoldItalicText('Mô tả', fontSize: 16),
                               const SizedBox(height: 4),
                               Text(_product!.description!, style: const TextStyle(fontSize: 14, height: 1.5)),
+                              const SizedBox(height: 12),
+                            ],
+
+                            // Expiry info — only show if product has an expiry date
+                            if (_product!.expiryDate != null) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: _product!.isExpired ? AppColors.accent.withAlpha(25) : AppColors.success.withAlpha(25),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _product!.isExpired ? AppColors.accent : AppColors.success,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _product!.isExpired ? Icons.warning_amber_rounded : Icons.schedule,
+                                      size: 18,
+                                      color: _product!.isExpired ? AppColors.accent : AppColors.success,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _product!.isExpired
+                                            ? 'Sản phẩm đã hết hạn (${DateFormat('dd/MM/yyyy').format(_product!.expiryDate!)})'
+                                            : 'HSD: ${DateFormat('dd/MM/yyyy').format(_product!.expiryDate!)}',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: _product!.isExpired ? AppColors.accent : AppColors.success,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                               const SizedBox(height: 16),
                             ],
 
@@ -237,6 +278,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 ),
                               ],
                             ),
+
+                            // ─── Reviews section ───────────
+                            if (_product!.reviewCount > 0) ...[
+                              const SizedBox(height: 20),
+                              const Divider(),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  const BoldItalicText('Đánh giá', fontSize: 16),
+                                  const SizedBox(width: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.star, color: Colors.amber, size: 18),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        _product!.averageRating.toStringAsFixed(1),
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                      ),
+                                      Text(
+                                        ' (${_product!.reviewCount})',
+                                        style: const TextStyle(fontSize: 13, color: AppColors.textLight),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _ReviewList(productId: widget.productId),
+                            ],
                           ],
                         ),
                       ),
@@ -263,6 +333,89 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             )
           : null,
+    );
+  }
+}
+
+/// Loads and displays reviews for a product
+class _ReviewList extends StatefulWidget {
+  final String productId;
+  const _ReviewList({required this.productId});
+
+  @override
+  State<_ReviewList> createState() => _ReviewListState();
+}
+
+class _ReviewListState extends State<_ReviewList> {
+  List<dynamic> _reviews = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await ApiService.get(ApiConstants.productReviews(widget.productId));
+      setState(() {
+        _reviews = (res['data']?['reviews'] as List?) ?? [];
+        _loading = false;
+      });
+    } catch (_) {
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    if (_reviews.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      children: _reviews.take(5).map((r) {
+        final int rating = r['rating'] ?? 0;
+        final String? comment = r['comment'];
+        final String name = r['user']?['fullName'] ?? 'Ẩn danh';
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: AppColors.primary.withAlpha(30),
+                child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
+                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        const Spacer(),
+                        ...List.generate(5, (i) => Icon(
+                          i < rating ? Icons.star : Icons.star_border,
+                          color: Colors.amber,
+                          size: 14,
+                        )),
+                      ],
+                    ),
+                    if (comment != null && comment.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(comment, style: const TextStyle(fontSize: 13, color: AppColors.textLight)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 }

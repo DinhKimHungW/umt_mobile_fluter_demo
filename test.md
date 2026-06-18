@@ -131,7 +131,7 @@
 | TC | Tên test case | Bước thực hiện | Dữ liệu đầu vào | Kết quả mong đợi | Kết quả thực tế | Trạng thái |
 |----|--------------|----------------|-------------------|-------------------|-----------------|------------|
 | TC-CN06 | Đặt suất thành công | 1. Chọn ngày + slot + món 2. Đặt | 1x Cơm sườn + 1x Trà đá | Đặt thành công, sinh QR code | | |
-| TC-CN07 | Đặt suất - Quá giờ cutoff | 1. Đặt cho hôm nay sau 09:00 | | Hiện lỗi "Đã qua giờ đặt" | | |
+| TC-CN07 | Đặt suất - Quá giờ cutoff | 1. Đặt cho hôm nay sau 12:00 | | Hiện lỗi "Đã qua giờ đặt" | | |
 | TC-CN08 | Đặt suất - Ngày quá khứ | 1. Chọn ngày đã qua | | Không cho phép đặt | | |
 | TC-CN09 | Đặt suất - Slot đầy | 1. Slot đã đạt maxCapacity | | Hiện lỗi slot đã đầy | | |
 | TC-CN10 | Đặt suất - Món hết | 1. Chọn món đã sold-out | | Không cho phép chọn món đã hết | | |

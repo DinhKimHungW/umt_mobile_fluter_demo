@@ -724,7 +724,7 @@ void main() {
         return;
       }
 
-      // 4) Place canteen order (use tomorrow to avoid 09:00 cutoff)
+      // 4) Place canteen order (use tomorrow to avoid 12:00 cutoff)
       final tomorrow = today.add(const Duration(days: 1));
       final dateStr = '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-${tomorrow.day.toString().padLeft(2, '0')}';
       final orderRes = await http.post(

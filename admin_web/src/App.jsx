@@ -13,6 +13,7 @@ import UsersPage from './pages/UsersPage';
 import BannersPage from './pages/BannersPage';
 import ConfigPage from './pages/ConfigPage';
 import ReportsPage from './pages/ReportsPage';
+import ReviewsPage from './pages/ReviewsPage';
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="banners" element={<BannersPage />} />
             <Route path="config" element={<ConfigPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="reviews" element={<ReviewsPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

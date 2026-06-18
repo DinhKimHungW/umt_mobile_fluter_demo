@@ -1,13 +1,28 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../config/constants.dart';
 import '../services/api_service.dart';
 
 class StaffProvider extends ChangeNotifier {
+  // ─── Orders ────────────────────────────────────────────────────
   List<Map<String, dynamic>> _orders = [];
   bool _isLoading = false;
   String? _error;
   String _filterStatus = 'ALL';
 
+  // ─── Menu ──────────────────────────────────────────────────────
+  List<Map<String, dynamic>> _menuDays = [];
+  bool _menuLoading = false;
+  String? _menuError;
+
+  // ─── Polling ───────────────────────────────────────────────────
+  Timer? _pollTimer;
+
+  StaffProvider() {
+    _startPolling();
+  }
+
+  // ─── Getters ───────────────────────────────────────────────────
   List<Map<String, dynamic>> get orders {
     if (_filterStatus == 'ALL') return _orders;
     return _orders.where((o) => o['status'] == _filterStatus).toList();
@@ -18,6 +33,23 @@ class StaffProvider extends ChangeNotifier {
   String? get error => _error;
   String get filterStatus => _filterStatus;
 
+  List<Map<String, dynamic>> get menuDays => _menuDays;
+  bool get menuLoading => _menuLoading;
+  String? get menuError => _menuError;
+
+  // ─── Polling ───────────────────────────────────────────────────
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => loadOrders());
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  // ─── Orders ────────────────────────────────────────────────────
   void setFilter(String status) {
     _filterStatus = status;
     notifyListeners();
@@ -28,8 +60,11 @@ class StaffProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final d = date ?? DateTime.now().toIso8601String().substring(0, 10);
-      final res = await ApiService.get(ApiConstants.staffOrders, queryParams: {'date': d});
+      final d = date ?? _dateStr(DateTime.now());
+      final res = await ApiService.get(
+        ApiConstants.staffOrders,
+        queryParams: {'date': d},
+      );
       final data = res['data'];
       _orders = (data is List) ? data.cast<Map<String, dynamic>>() : [];
     } catch (e) {
@@ -39,13 +74,37 @@ class StaffProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ─── Menu ──────────────────────────────────────────────────────
+  Future<void> loadMenu() async {
+    _menuLoading = true;
+    _menuError = null;
+    notifyListeners();
+    try {
+      final start = _weekStart();
+      final end = start.add(const Duration(days: 6));
+      final res = await ApiService.get(
+        ApiConstants.staffMenu,
+        queryParams: {
+          'startDate': _dateStr(start),
+          'endDate': _dateStr(end),
+        },
+      );
+      final data = res['data'];
+      _menuDays = (data is List) ? data.cast<Map<String, dynamic>>() : [];
+    } catch (e) {
+      _menuError = e.toString();
+    }
+    _menuLoading = false;
+    notifyListeners();
+  }
+
+  // ─── Operations ────────────────────────────────────────────────
   Future<bool> updateOrderStatus(String type, String id, String newStatus) async {
     try {
       await ApiService.patch(
         ApiConstants.staffUpdateStatus(type, id),
         body: {'status': newStatus},
       );
-      // Update local state
       final idx = _orders.indexWhere((o) => o['id'] == id);
       if (idx != -1) {
         _orders[idx] = {..._orders[idx], 'status': newStatus};
@@ -80,11 +139,24 @@ class StaffProvider extends ChangeNotifier {
         ApiConstants.staffToggleSoldOut(menuDayDishId),
         body: {'isSoldOut': isSoldOut},
       );
+      // Reload menu to sync with server
+      await loadMenu();
       return true;
     } catch (e) {
-      _error = e.toString();
+      _menuError = e.toString();
       notifyListeners();
       return false;
     }
   }
+
+  // ─── Helpers ───────────────────────────────────────────────────
+  String _dateStr(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  DateTime _weekStart() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+  }
 }
+

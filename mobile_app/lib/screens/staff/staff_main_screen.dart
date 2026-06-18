@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../config/theme.dart';
+import '../../providers/staff_provider.dart';
 import 'staff_orders_screen.dart';
 import 'staff_scan_qr_screen.dart';
 import 'staff_menu_screen.dart';
@@ -35,7 +37,9 @@ class _StaffMainScreenState extends State<StaffMainScreen> {
           currentIndex: _currentIndex,
           onTap: (i) {
             setState(() => _currentIndex = i);
+            final staff = context.read<StaffProvider>();
             if (i == 0) _ordersKey.currentState?.reload();
+            if (i == 2) staff.loadMenu();
           },
           type: BottomNavigationBarType.fixed,
           backgroundColor: AppColors.primary,

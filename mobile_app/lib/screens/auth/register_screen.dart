@@ -103,13 +103,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.primary.withValues(alpha: 0.3), AppColors.background],
-              ),
+          Opacity(
+            opacity: 0.08,
+            child: Image.asset(
+              'assets/images/umt_background.png',
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
             ),
           ),
           Center(

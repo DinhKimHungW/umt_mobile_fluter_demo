@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../config/constants.dart';
 import '../../models/banner.dart';
-import '../../services/api_service.dart';
 import 'package:provider/provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/shop_provider.dart';
+import '../../providers/canteen_provider.dart';
+import '../../providers/order_provider.dart';
 import 'shop/home_screen.dart';
 import 'cart/cart_screen.dart';
 import 'canteen/menu_screen.dart';
@@ -20,13 +22,14 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
-  final _ordersKey = GlobalKey<OrdersScreenState>();
+  ShopProvider? _shopProvider;
+  bool _bannerShown = false;
 
   late final _screens = <Widget>[
     const HomeScreen(),
     const CartScreen(),
     const MenuScreen(),
-    OrdersScreen(key: _ordersKey),
+    const OrdersScreen(),
     const ProfileScreen(),
   ];
 
@@ -34,20 +37,28 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _shopProvider = context.read<ShopProvider>();
+      _shopProvider!.addListener(_onShopUpdate);
       context.read<CartProvider>().loadCart();
-      _loadAndShowBanners();
+      _shopProvider!.loadAll();
+      context.read<OrderProvider>().loadOrders();
     });
   }
 
-  Future<void> _loadAndShowBanners() async {
-    try {
-      final res = await ApiService.get(ApiConstants.banners);
-      final list = (res['data'] as List?) ?? [];
-      final banners = list.map((e) => AppBanner.fromJson(e)).toList();
-      if (banners.isNotEmpty && mounted) {
-        _showBannerDialog(banners);
-      }
-    } catch (_) {}
+  void _onShopUpdate() {
+    if (_bannerShown) return;
+    final shop = _shopProvider;
+    if (shop == null) return;
+    if (!shop.isLoading && shop.banners.isNotEmpty && mounted) {
+      _bannerShown = true;
+      _showBannerDialog(shop.banners);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shopProvider?.removeListener(_onShopUpdate);
+    super.dispose();
   }
 
   void _showBannerDialog(List<AppBanner> banners) {
@@ -161,7 +172,20 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.06,
+              child: Image.asset(
+                'assets/images/umt_background.png',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          IndexedStack(index: _currentIndex, children: _screens),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, -2))],
@@ -170,7 +194,9 @@ class _MainScreenState extends State<MainScreen> {
           currentIndex: _currentIndex,
           onTap: (i) {
             setState(() => _currentIndex = i);
-            if (i == 3) _ordersKey.currentState?.loadOrders();
+            if (i == 1) context.read<CartProvider>().loadCart();
+            if (i == 2) context.read<CanteenProvider>().loadForDate(DateTime.now());
+            if (i == 3) context.read<OrderProvider>().loadOrders();
           },
           type: BottomNavigationBarType.fixed,
           backgroundColor: AppColors.primary,

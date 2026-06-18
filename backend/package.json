@@ -10,6 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:demo": "ts-node prisma/demo.ts",
     "prisma:studio": "prisma studio"
   },
   "dependencies": {

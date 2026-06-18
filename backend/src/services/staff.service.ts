@@ -226,6 +226,26 @@ export class StaffService {
   }
 
   /**
+   * Get weekly menu — dùng cho staff xem thực đơn được đồng bộ từ admin
+   */
+  async getMenu(startDate: string, endDate: string) {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
+
+    return prisma.menuDay.findMany({
+      where: { date: { gte: start, lte: end } },
+      include: {
+        dishes: {
+          include: { dish: true },
+          orderBy: { dish: { name: "asc" } },
+        },
+      },
+      orderBy: { date: "asc" },
+    });
+  }
+
+  /**
    * Toggle sold-out cho MenuDayDish — cập nhật realtime
    */
   async toggleSoldOut(menuDayDishId: string, isSoldOut: boolean) {
