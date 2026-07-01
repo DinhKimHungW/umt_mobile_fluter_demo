@@ -38,14 +38,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
     setState(() => _isLoading = true);
     try {
-      final res = await ApiService.post(ApiConstants.forgotPassword, body: {'email': email});
+      final res = await ApiService.post(ApiConstants.forgotPassword,
+          body: {'email': email});
       setState(() {
         _codeSent = true;
         _message = res['data']?['message'] ?? 'Mã xác nhận đã được gửi';
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_message!), backgroundColor: AppColors.success),
+          SnackBar(
+              content: Text(_message!), backgroundColor: AppColors.success),
         );
       }
     } catch (e) {
@@ -81,7 +83,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đổi mật khẩu thành công! Hãy đăng nhập lại.'), backgroundColor: AppColors.success),
+          const SnackBar(
+              content: Text('Đổi mật khẩu thành công! Hãy đăng nhập lại.'),
+              backgroundColor: AppColors.success),
         );
         Navigator.pop(context);
       }
@@ -123,7 +127,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(8),
@@ -131,13 +136,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const BoldItalicText('Quên mật khẩu', fontSize: 24, color: AppColors.white),
+                    const BoldItalicText('Quên mật khẩu',
+                        fontSize: 24, color: AppColors.white),
                     const SizedBox(height: 8),
                     Text(
                       _codeSent
                           ? 'Nhập mã xác nhận và mật khẩu mới'
                           : 'Nhập email để nhận mã xác nhận',
-                      style: const TextStyle(color: AppColors.secondary, fontSize: 14),
+                      style: const TextStyle(
+                          color: AppColors.secondary, fontSize: 14),
                     ),
                     const SizedBox(height: 24),
 
@@ -151,9 +158,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         hintText: 'Email',
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
-                        fillColor: _codeSent ? AppColors.background : AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                        suffixIcon: const Icon(Icons.email, color: AppColors.textLight),
+                        fillColor:
+                            _codeSent ? AppColors.background : AppColors.white,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
+                        suffixIcon:
+                            const Icon(Icons.email, color: AppColors.textLight),
                       ),
                     ),
 
@@ -175,14 +186,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         controller: _codeController,
                         keyboardType: TextInputType.number,
                         maxLength: 6,
-                        style: const TextStyle(color: AppColors.black, fontSize: 20, letterSpacing: 8),
+                        style: const TextStyle(
+                            color: AppColors.black,
+                            fontSize: 20,
+                            letterSpacing: 8),
                         textAlign: TextAlign.center,
                         decoration: InputDecoration(
                           hintText: '------',
-                          hintStyle: const TextStyle(color: AppColors.textLight, letterSpacing: 8),
+                          hintStyle: const TextStyle(
+                              color: AppColors.textLight, letterSpacing: 8),
                           filled: true,
                           fillColor: AppColors.white,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide.none),
                           counterText: '',
                         ),
                       ),
@@ -193,13 +210,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         style: const TextStyle(color: AppColors.black),
                         decoration: InputDecoration(
                           hintText: 'Mật khẩu mới',
-                          hintStyle: const TextStyle(color: AppColors.textLight),
+                          hintStyle:
+                              const TextStyle(color: AppColors.textLight),
                           filled: true,
                           fillColor: AppColors.white,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide.none),
                           suffixIcon: IconButton(
-                            icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: AppColors.textLight),
-                            onPressed: () => setState(() => _obscure = !_obscure),
+                            icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                color: AppColors.textLight),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure),
                           ),
                         ),
                       ),
@@ -210,10 +235,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         style: const TextStyle(color: AppColors.black),
                         decoration: InputDecoration(
                           hintText: 'Xác nhận mật khẩu mới',
-                          hintStyle: const TextStyle(color: AppColors.textLight),
+                          hintStyle:
+                              const TextStyle(color: AppColors.textLight),
                           filled: true,
                           fillColor: AppColors.white,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide.none),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -226,21 +254,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         isLoading: _isLoading,
                       ),
                       const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: _sendCode,
+                      TextButton(
+                        onPressed: _sendCode,
                         child: const Text(
                           'Gửi lại mã xác nhận',
-                          style: TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline),
+                          style: TextStyle(
+                              color: AppColors.secondary,
+                              decoration: TextDecoration.underline),
                         ),
                       ),
                     ],
 
                     const SizedBox(height: 20),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
                       child: const Text(
                         'Quay lại đăng nhập',
-                        style: TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline),
+                        style: TextStyle(
+                            color: AppColors.secondary,
+                            decoration: TextDecoration.underline),
                       ),
                     ),
                   ],

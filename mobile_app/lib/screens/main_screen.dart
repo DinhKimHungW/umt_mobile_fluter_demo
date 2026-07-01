@@ -69,7 +69,8 @@ class _MainScreenState extends State<MainScreen> {
       builder: (ctx) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 60),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 60),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -101,16 +102,17 @@ class _MainScreenState extends State<MainScreen> {
               Positioned(
                 top: -12,
                 right: -12,
-                child: GestureDetector(
-                  onTap: () => Navigator.of(ctx).pop(),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: AppColors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.close, color: Colors.white, size: 18),
+                child: Material(
+                  color: AppColors.accent,
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon:
+                        const Icon(Icons.close, color: Colors.white, size: 18),
+                    constraints:
+                        const BoxConstraints.tightFor(width: 32, height: 32),
+                    padding: EdgeInsets.zero,
                   ),
                 ),
               ),
@@ -135,7 +137,8 @@ class _MainScreenState extends State<MainScreen> {
             errorBuilder: (_, __, ___) => Container(
               height: 280,
               color: AppColors.background,
-              child: const Icon(Icons.image, size: 64, color: AppColors.textLight),
+              child:
+                  const Icon(Icons.image, size: 64, color: AppColors.textLight),
             ),
           ),
         ),
@@ -158,7 +161,8 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  Widget _buildBannerPageView(List<AppBanner> banners, PageController controller) {
+  Widget _buildBannerPageView(
+      List<AppBanner> banners, PageController controller) {
     return SizedBox(
       height: 340,
       child: PageView.builder(
@@ -188,24 +192,33 @@ class _MainScreenState extends State<MainScreen> {
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, -2))],
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black26, blurRadius: 8, offset: Offset(0, -2))
+          ],
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (i) {
             setState(() => _currentIndex = i);
             if (i == 1) context.read<CartProvider>().loadCart();
-            if (i == 2) context.read<CanteenProvider>().loadForDate(DateTime.now());
+            if (i == 2) {
+              context.read<CanteenProvider>().loadForDate(DateTime.now());
+            }
             if (i == 3) context.read<OrderProvider>().loadOrders();
           },
           type: BottomNavigationBarType.fixed,
           backgroundColor: AppColors.primary,
           selectedItemColor: AppColors.white,
           unselectedItemColor: AppColors.white.withValues(alpha: 0.5),
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, fontSize: 11),
+          selectedLabelStyle: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontStyle: FontStyle.italic,
+              fontSize: 11),
           unselectedLabelStyle: const TextStyle(fontSize: 10),
           items: [
-            const BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Trang chủ'),
+            const BottomNavigationBarItem(
+                icon: Icon(Icons.home), label: 'Trang chủ'),
             BottomNavigationBarItem(
               icon: Stack(
                 clipBehavior: Clip.none,
@@ -219,9 +232,13 @@ class _MainScreenState extends State<MainScreen> {
                       top: -6,
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(
+                            color: AppColors.accent, shape: BoxShape.circle),
                         child: Text('$count',
-                            style: const TextStyle(color: AppColors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                            style: const TextStyle(
+                                color: AppColors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold)),
                       ),
                     );
                   }),
@@ -229,9 +246,12 @@ class _MainScreenState extends State<MainScreen> {
               ),
               label: 'Giỏ hàng',
             ),
-            const BottomNavigationBarItem(icon: Icon(Icons.restaurant_menu), label: 'Căn tin'),
-            const BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Đơn hàng'),
-            const BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Tài khoản'),
+            const BottomNavigationBarItem(
+                icon: Icon(Icons.restaurant_menu), label: 'Căn tin'),
+            const BottomNavigationBarItem(
+                icon: Icon(Icons.receipt_long), label: 'Đơn hàng'),
+            const BottomNavigationBarItem(
+                icon: Icon(Icons.person), label: 'Tài khoản'),
           ],
         ),
       ),
@@ -278,7 +298,9 @@ class _BannerIndicatorState extends State<_BannerIndicator> {
           height: 8,
           margin: const EdgeInsets.symmetric(horizontal: 3),
           decoration: BoxDecoration(
-            color: i == _current ? AppColors.primary : AppColors.textLight.withAlpha(80),
+            color: i == _current
+                ? AppColors.primary
+                : AppColors.textLight.withAlpha(80),
             borderRadius: BorderRadius.circular(4),
           ),
         );

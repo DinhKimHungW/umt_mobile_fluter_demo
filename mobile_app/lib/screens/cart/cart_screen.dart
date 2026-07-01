@@ -32,7 +32,8 @@ class _CartScreenState extends State<CartScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const BoldItalicText('Giỏ hàng', fontSize: 20, color: AppColors.white),
+        title: const BoldItalicText('Giỏ hàng',
+            fontSize: 20, color: AppColors.white),
       ),
       body: cartProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -41,9 +42,12 @@ class _CartScreenState extends State<CartScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.shopping_cart_outlined, size: 80, color: AppColors.textLight),
+                      Icon(Icons.shopping_cart_outlined,
+                          size: 80, color: AppColors.textLight),
                       SizedBox(height: 16),
-                      Text('Giỏ hàng trống', style: TextStyle(color: AppColors.textLight, fontSize: 16)),
+                      Text('Giỏ hàng trống',
+                          style: TextStyle(
+                              color: AppColors.textLight, fontSize: 16)),
                     ],
                   ),
                 )
@@ -54,7 +58,8 @@ class _CartScreenState extends State<CartScreen> {
                     final item = cart.items[index];
                     final product = item.product;
                     final variant = item.variant;
-                    final price = (product?.basePrice ?? 0) + (variant?.priceModifier ?? 0);
+                    final price = (product?.basePrice ?? 0) +
+                        (variant?.priceModifier ?? 0);
 
                     return BorderedCard(
                       child: Row(
@@ -69,23 +74,32 @@ class _CartScreenState extends State<CartScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                BoldItalicText(product?.name ?? 'Sản phẩm', fontSize: 14, maxLines: 2),
+                                BoldItalicText(product?.name ?? 'Sản phẩm',
+                                    fontSize: 14, maxLines: 2),
                                 const SizedBox(height: 2),
-                                if (variant?.size != null || variant?.color != null)
+                                if (variant?.size != null ||
+                                    variant?.color != null)
                                   Text(
-                                    [variant?.size, variant?.color].where((s) => s != null).join(' - '),
-                                    style: const TextStyle(color: AppColors.textLight, fontSize: 12),
+                                    [variant?.size, variant?.color]
+                                        .where((s) => s != null)
+                                        .join(' - '),
+                                    style: const TextStyle(
+                                        color: AppColors.textLight,
+                                        fontSize: 12),
                                   ),
                                 const SizedBox(height: 4),
-                                BoldItalicText(_fmt.format(price), fontSize: 14, color: AppColors.accent),
+                                BoldItalicText(_fmt.format(price),
+                                    fontSize: 14, color: AppColors.accent),
                               ],
                             ),
                           ),
                           Column(
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: AppColors.accent),
-                                onPressed: () => cartProvider.removeItem(item.id),
+                                icon: const Icon(Icons.delete_outline,
+                                    color: AppColors.accent),
+                                onPressed: () =>
+                                    cartProvider.removeItem(item.id),
                               ),
                               Container(
                                 decoration: BoxDecoration(
@@ -97,7 +111,8 @@ class _CartScreenState extends State<CartScreen> {
                                   children: [
                                     InkWell(
                                       onTap: item.quantity > 1
-                                          ? () => cartProvider.updateItem(item.id, item.quantity - 1)
+                                          ? () => cartProvider.updateItem(
+                                              item.id, item.quantity - 1)
                                           : null,
                                       child: const Padding(
                                         padding: EdgeInsets.all(6),
@@ -105,11 +120,15 @@ class _CartScreenState extends State<CartScreen> {
                                       ),
                                     ),
                                     Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                                      child: Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                      child: Text('${item.quantity}',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold)),
                                     ),
                                     InkWell(
-                                      onTap: () => cartProvider.updateItem(item.id, item.quantity + 1),
+                                      onTap: () => cartProvider.updateItem(
+                                          item.id, item.quantity + 1),
                                       child: const Padding(
                                         padding: EdgeInsets.all(6),
                                         child: Icon(Icons.add, size: 16),
@@ -131,7 +150,12 @@ class _CartScreenState extends State<CartScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: const BoxDecoration(
                   color: AppColors.white,
-                  boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, -2))],
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 8,
+                        offset: Offset(0, -2))
+                  ],
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -140,7 +164,8 @@ class _CartScreenState extends State<CartScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const BoldItalicText('Tổng cộng', fontSize: 18),
-                        BoldItalicText(_fmt.format(cart.totalAmount), fontSize: 20, color: AppColors.accent),
+                        BoldItalicText(_fmt.format(cart.totalAmount),
+                            fontSize: 20, color: AppColors.accent),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -174,34 +199,55 @@ class _CartScreenState extends State<CartScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const BoldItalicText('Chọn phương thức thanh toán', fontSize: 18),
+                const BoldItalicText('Chọn phương thức thanh toán',
+                    fontSize: 18),
                 const SizedBox(height: 16),
                 // COD - active
-                RadioListTile<String>(
-                  value: 'CASH',
+                RadioGroup<String>(
                   groupValue: method,
-                  onChanged: (v) { if (v != null) setModalState(() => method = v); },
-                  title: const Text('Tiền mặt (COD)'),
-                  secondary: const Icon(Icons.money, color: AppColors.primary),
-                  activeColor: AppColors.primary,
-                ),
-                // Banking - maintenance
-                RadioListTile<String>(
-                  value: 'BANKING',
-                  groupValue: method,
-                  onChanged: null,
-                  title: const Text('Chuyển khoản ngân hàng', style: TextStyle(color: AppColors.textLight)),
-                  subtitle: const Text('Đang bảo trì', style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600)),
-                  secondary: Icon(Icons.account_balance, color: Colors.grey[400]),
-                ),
-                // E-Wallet - maintenance
-                RadioListTile<String>(
-                  value: 'E_WALLET',
-                  groupValue: method,
-                  onChanged: null,
-                  title: const Text('Ví điện tử', style: TextStyle(color: AppColors.textLight)),
-                  subtitle: const Text('Đang bảo trì', style: TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w600)),
-                  secondary: Icon(Icons.account_balance_wallet, color: Colors.grey[400]),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setModalState(() => method = v);
+                    }
+                  },
+                  child: Column(
+                    children: [
+                      const RadioListTile<String>(
+                        value: 'CASH',
+                        title: Text('Tiền mặt (COD)'),
+                        secondary: Icon(Icons.money, color: AppColors.primary),
+                        activeColor: AppColors.primary,
+                      ),
+                      // Banking - maintenance
+                      RadioListTile<String>(
+                        value: 'BANKING',
+                        enabled: false,
+                        title: const Text('Chuyển khoản ngân hàng',
+                            style: TextStyle(color: AppColors.textLight)),
+                        subtitle: const Text('Đang bảo trì',
+                            style: TextStyle(
+                                color: AppColors.accent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                        secondary: Icon(Icons.account_balance,
+                            color: Colors.grey[400]),
+                      ),
+                      // E-Wallet - maintenance
+                      RadioListTile<String>(
+                        value: 'E_WALLET',
+                        enabled: false,
+                        title: const Text('Ví điện tử',
+                            style: TextStyle(color: AppColors.textLight)),
+                        subtitle: const Text('Đang bảo trì',
+                            style: TextStyle(
+                                color: AppColors.accent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                        secondary: Icon(Icons.account_balance_wallet,
+                            color: Colors.grey[400]),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 PillButton(
@@ -209,7 +255,8 @@ class _CartScreenState extends State<CartScreen> {
                   width: double.infinity,
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    final orderData = await context.read<CartProvider>().checkout(method);
+                    final orderData =
+                        await context.read<CartProvider>().checkout(method);
                     if (mounted) {
                       if (orderData != null) {
                         ScaffoldMessenger.of(context).showSnackBar(

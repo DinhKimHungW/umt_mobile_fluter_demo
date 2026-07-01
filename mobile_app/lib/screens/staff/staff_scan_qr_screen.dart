@@ -20,7 +20,11 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
     final code = _controller.text.trim();
     if (code.isEmpty) return;
 
-    setState(() { _scanning = true; _error = null; _result = null; });
+    setState(() {
+      _scanning = true;
+      _error = null;
+      _result = null;
+    });
 
     final staff = context.read<StaffProvider>();
     final res = await staff.scanQr(code);
@@ -65,12 +69,16 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
                 color: AppColors.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.qr_code_scanner, size: 56, color: AppColors.primary),
+              child: const Icon(Icons.qr_code_scanner,
+                  size: 56, color: AppColors.primary),
             ),
             const SizedBox(height: 20),
             const Text(
               'Nhập mã QR đơn hàng',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary),
             ),
             const SizedBox(height: 6),
             const Text(
@@ -88,10 +96,17 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
                 suffixIcon: _scanning
                     ? const Padding(
                         padding: EdgeInsets.all(12),
-                        child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                        child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2)),
                       )
-                    : IconButton(icon: const Icon(Icons.send, color: AppColors.secondary), onPressed: _handleScan),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    : IconButton(
+                        icon:
+                            const Icon(Icons.send, color: AppColors.secondary),
+                        onPressed: _handleScan),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 filled: true,
                 fillColor: AppColors.white,
               ),
@@ -108,7 +123,8 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
                   backgroundColor: AppColors.success,
                   foregroundColor: AppColors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -121,13 +137,18 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
+                  border: Border.all(
+                      color: AppColors.accent.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
                     const Icon(Icons.error_outline, color: AppColors.accent),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(_error!, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600))),
+                    Expanded(
+                        child: Text(_error!,
+                            style: const TextStyle(
+                                color: AppColors.accent,
+                                fontWeight: FontWeight.w600))),
                   ],
                 ),
               ),
@@ -161,13 +182,16 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
               Icon(Icons.check_circle, color: AppColors.success, size: 24),
               SizedBox(width: 8),
               Text('Xác nhận thành công!',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.success)),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.success)),
             ],
           ),
           const SizedBox(height: 12),
           _infoRow('Khách hàng', name),
           _infoRow('Trạng thái', status),
-          _infoRow('Tổng tiền', '${amount}đ'),
+          _infoRow('Tổng tiền', '$amountđ'),
         ],
       ),
     );
@@ -178,8 +202,15 @@ class _StaffScanQrScreenState extends State<StaffScanQrScreen> {
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
         children: [
-          SizedBox(width: 100, child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textLight))),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          SizedBox(
+              width: 100,
+              child: Text(label,
+                  style: const TextStyle(
+                      fontSize: 13, color: AppColors.textLight))),
+          Expanded(
+              child: Text(value,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600))),
         ],
       ),
     );

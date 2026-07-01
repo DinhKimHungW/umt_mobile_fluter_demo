@@ -17,6 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
+  bool _hasRedirected = false;
   String? _emailError;
   String? _passwordError;
 
@@ -35,16 +36,30 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _emailError = null;
       _passwordError = null;
-      if (email.isEmpty) { _emailError = 'Vui lòng nhập email'; hasError = true; }
-      else if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(email)) { _emailError = 'Email không đúng định dạng'; hasError = true; }
-      if (password.isEmpty) { _passwordError = 'Vui lòng nhập mật khẩu'; hasError = true; }
+      if (email.isEmpty) {
+        _emailError = 'Vui lòng nhập email';
+        hasError = true;
+      } else if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(email)) {
+        _emailError = 'Email không đúng định dạng';
+        hasError = true;
+      }
+      if (password.isEmpty) {
+        _passwordError = 'Vui lòng nhập mật khẩu';
+        hasError = true;
+      }
     });
 
     if (hasError) return;
 
     final auth = context.read<AuthProvider>();
     final success = await auth.login(email, password);
-    if (!success && mounted) {
+    if (!mounted) return;
+    if (success) {
+      _goToRoleHome(auth.user?.role);
+      return;
+    }
+
+    if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(auth.error ?? 'Sai email hoặc mật khẩu'),
@@ -54,9 +69,27 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _goToRoleHome(String? role) {
+    if (_hasRedirected) return;
+    _hasRedirected = true;
+    final route = switch (role) {
+      'ADMIN' => '/admin',
+      'CANTEEN_STAFF' => '/staff',
+      _ => '/main',
+    };
+    Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    if (auth.isLoggedIn && auth.user != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _goToRoleHome(auth.user?.role);
+        }
+      });
+    }
 
     return Scaffold(
       body: Stack(
@@ -76,7 +109,8 @@ class _LoginScreenState extends State<LoginScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(8),
@@ -95,16 +129,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(color: AppColors.black),
-                      onChanged: (_) { if (_emailError != null) setState(() => _emailError = null); },
+                      onChanged: (_) {
+                        if (_emailError != null) {
+                          setState(() => _emailError = null);
+                        }
+                      },
                       decoration: InputDecoration(
                         hintText: 'Email',
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
                         fillColor: AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                        suffixIcon: const Icon(Icons.person, color: AppColors.black),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
+                        suffixIcon:
+                            const Icon(Icons.person, color: AppColors.black),
                         errorText: _emailError,
-                        errorStyle: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        errorStyle: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -113,19 +157,32 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscure,
                       style: const TextStyle(color: AppColors.black),
-                      onChanged: (_) { if (_passwordError != null) setState(() => _passwordError = null); },
+                      onChanged: (_) {
+                        if (_passwordError != null) {
+                          setState(() => _passwordError = null);
+                        }
+                      },
                       decoration: InputDecoration(
                         hintText: 'Mật khẩu',
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
                         fillColor: AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: AppColors.black),
+                          icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: AppColors.black),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                         errorText: _passwordError,
-                        errorStyle: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        errorStyle: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -140,23 +197,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     // Forgot password link
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()));
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const ForgotPasswordScreen()));
                       },
                       child: const Text(
                         'Quên mật khẩu?',
-                        style: TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline, fontSize: 13),
+                        style: TextStyle(
+                            color: AppColors.secondary,
+                            decoration: TextDecoration.underline,
+                            fontSize: 13),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const RegisterScreen()));
                       },
                       child: const Text(
                         "Don't have an account? Register",
-                        style: TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline),
+                        style: TextStyle(
+                            color: AppColors.secondary,
+                            decoration: TextDecoration.underline),
                       ),
                     ),
                   ],

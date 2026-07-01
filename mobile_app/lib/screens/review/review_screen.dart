@@ -39,7 +39,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _loadExistingReviews() async {
     try {
-      final res = await ApiService.get(ApiConstants.orderReviews(widget.order.id));
+      final res =
+          await ApiService.get(ApiConstants.orderReviews(widget.order.id));
       final List data = res['data'] ?? [];
       for (final r in data) {
         _alreadyReviewed.add(r['productId'] as String);
@@ -61,7 +62,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final seen = <String>{};
     return widget.order.items.where((item) {
       final pid = item.productId;
-      if (pid == null || seen.contains(pid) || _alreadyReviewed.contains(pid)) return false;
+      if (pid == null || seen.contains(pid) || _alreadyReviewed.contains(pid)) {
+        return false;
+      }
       seen.add(pid);
       return true;
     }).toList();
@@ -105,18 +108,21 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const BoldItalicText('Đánh giá sản phẩm', fontSize: 18, color: AppColors.white),
+        title: const BoldItalicText('Đánh giá sản phẩm',
+            fontSize: 18, color: AppColors.white),
       ),
       body: _fetching
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-              ? Center(
+              ? const Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.check_circle_outline, size: 64, color: AppColors.success),
-                      const SizedBox(height: 12),
-                      const BoldItalicText('Bạn đã đánh giá tất cả sản phẩm!', fontSize: 16),
+                      Icon(Icons.check_circle_outline,
+                          size: 64, color: AppColors.success),
+                      SizedBox(height: 12),
+                      BoldItalicText('Bạn đã đánh giá tất cả sản phẩm!',
+                          fontSize: 16),
                     ],
                   ),
                 )
@@ -137,29 +143,41 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                 // Product name
                                 Row(
                                   children: [
-                                    if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                                    if (item.imageUrl != null &&
+                                        item.imageUrl!.isNotEmpty)
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
                                         child: Image.network(
-                                          ApiConstants.imageProxy(item.imageUrl!),
+                                          ApiConstants.imageProxy(
+                                              item.imageUrl!),
                                           width: 48,
                                           height: 48,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) =>
-                                              Container(width: 48, height: 48, color: Colors.grey[200],
-                                                  child: const Icon(Icons.image, color: Colors.grey)),
+                                              Container(
+                                                  width: 48,
+                                                  height: 48,
+                                                  color: Colors.grey[200],
+                                                  child: const Icon(Icons.image,
+                                                      color: Colors.grey)),
                                         ),
                                       ),
-                                    if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                                    if (item.imageUrl != null &&
+                                        item.imageUrl!.isNotEmpty)
                                       const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(item.displayName,
-                                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 15)),
                                           Text('x${item.quantity}',
-                                              style: const TextStyle(fontSize: 12, color: AppColors.textLight)),
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: AppColors.textLight)),
                                         ],
                                       ),
                                     ),
@@ -174,16 +192,23 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                     allowHalfRating: false,
                                     itemCount: 5,
                                     itemSize: 36,
-                                    itemPadding: const EdgeInsets.symmetric(horizontal: 2),
-                                    itemBuilder: (_, __) => const Icon(Icons.star, color: Colors.amber),
-                                    onRatingUpdate: (v) => setState(() => _ratings[pid] = v),
+                                    itemPadding: const EdgeInsets.symmetric(
+                                        horizontal: 2),
+                                    itemBuilder: (_, __) => const Icon(
+                                        Icons.star,
+                                        color: Colors.amber),
+                                    onRatingUpdate: (v) =>
+                                        setState(() => _ratings[pid] = v),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Center(
                                   child: Text(
                                     _ratingLabel(_ratings[pid] ?? 5),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -194,12 +219,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                   maxLength: 300,
                                   decoration: InputDecoration(
                                     hintText: 'Nhận xét về sản phẩm...',
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                    border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10)),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                                      borderSide: const BorderSide(
+                                          color: AppColors.primary, width: 2),
                                     ),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 10),
                                   ),
                                   style: const TextStyle(fontSize: 13),
                                 ),

@@ -55,20 +55,26 @@ class BorderedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: margin ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primary, width: borderWidth),
-        ),
-        child: Padding(
-          padding: padding ?? const EdgeInsets.all(12),
-          child: child,
-        ),
+    final content = Padding(
+      padding: padding ?? const EdgeInsets.all(12),
+      child: child,
+    );
+
+    return Card(
+      margin: margin ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      clipBehavior: Clip.antiAlias,
+      color: AppColors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: AppColors.primary, width: borderWidth),
       ),
+      child: onTap == null
+          ? content
+          : InkWell(
+              onTap: onTap,
+              child: content,
+            ),
     );
   }
 }
@@ -104,13 +110,15 @@ class PillButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: backgroundColor,
           foregroundColor: textColor,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
         ),
         child: isLoading
             ? const SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white),
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AppColors.white),
               )
             : BoldItalicText(text, color: textColor, fontSize: fontSize),
       ),
@@ -163,7 +171,8 @@ class ProductImage extends StatelessWidget {
                   width: width,
                   height: height,
                   color: AppColors.background,
-                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                  child: const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2)),
                 );
               },
               errorBuilder: (_, __, ___) => _placeholder(),
@@ -177,7 +186,8 @@ class ProductImage extends StatelessWidget {
       width: width,
       height: height,
       color: AppColors.background,
-      child: const Icon(Icons.image_outlined, size: 40, color: AppColors.textLight),
+      child: const Icon(Icons.image_outlined,
+          size: 40, color: AppColors.textLight),
     );
   }
 }

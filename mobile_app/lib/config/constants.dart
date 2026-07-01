@@ -38,6 +38,41 @@ class ApiConstants {
   static String staffToggleSoldOut(String menuDayDishId) =>
       '$baseUrl/staff/menu/$menuDayDishId/sold-out';
 
+  // Admin
+  static const String adminUsers = '$baseUrl/admin/users';
+  static String adminUserRole(String id) => '$baseUrl/admin/users/$id/role';
+  static String adminUserStatus(String id) => '$baseUrl/admin/users/$id/status';
+
+  static const String adminCategories = '$baseUrl/admin/categories';
+  static String adminCategory(String id) => '$baseUrl/admin/categories/$id';
+
+  static const String adminProducts = '$baseUrl/admin/products';
+  static String adminProduct(String id) => '$baseUrl/admin/products/$id';
+  static String adminProductRestock(String id) =>
+      '$baseUrl/admin/products/$id/restock';
+
+  static const String adminDishes = '$baseUrl/admin/dishes';
+  static String adminDish(String id) => '$baseUrl/admin/dishes/$id';
+
+  static const String adminMenu = '$baseUrl/admin/menu';
+  static const String adminMenuWeek = '$baseUrl/admin/menu/week';
+  static String adminMenuDay(String id) => '$baseUrl/admin/menu/$id';
+
+  static const String adminOrders = '$baseUrl/admin/orders';
+  static String adminOrderDetail(String type, String id) =>
+      '$baseUrl/admin/orders/$type/$id';
+
+  static const String adminBanners = '$baseUrl/admin/banners';
+  static String adminBanner(String id) => '$baseUrl/admin/banners/$id';
+
+  static const String adminConfig = '$baseUrl/admin/config';
+  static String adminConfigKey(String key) => '$baseUrl/admin/config/$key';
+
+  static const String adminReviews = '$baseUrl/admin/reviews';
+  static String adminReview(String id) => '$baseUrl/admin/reviews/$id';
+
+  static const String adminRevenueReport = '$baseUrl/admin/reports/revenue';
+
   // Reviews
   static const String createReview = '$baseUrl/shop/reviews';
   static String productReviews(String productId) =>

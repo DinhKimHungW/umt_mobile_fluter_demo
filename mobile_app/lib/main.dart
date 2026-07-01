@@ -9,6 +9,7 @@ import 'providers/order_provider.dart';
 import 'providers/shop_provider.dart';
 import 'providers/staff_provider.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/admin/admin_main_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/staff/staff_main_screen.dart';
 
@@ -41,6 +42,7 @@ class UMTApp extends StatelessWidget {
           '/login': (_) => const LoginScreen(),
           '/main': (_) => const MainScreen(),
           '/staff': (_) => const StaffMainScreen(),
+          '/admin': (_) => const AdminMainScreen(),
         },
       ),
     );
@@ -69,10 +71,9 @@ class AuthGate extends StatelessWidget {
       );
     }
 
-    return auth.isLoggedIn
-        ? (auth.user?.role == 'CANTEEN_STAFF'
-            ? const StaffMainScreen()
-            : const MainScreen())
-        : const LoginScreen();
+    if (!auth.isLoggedIn) return const LoginScreen();
+    if (auth.user?.role == 'ADMIN') return const AdminMainScreen();
+    if (auth.user?.role == 'CANTEEN_STAFF') return const StaffMainScreen();
+    return const MainScreen();
   }
 }

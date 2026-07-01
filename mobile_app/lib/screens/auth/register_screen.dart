@@ -54,7 +54,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!RegExp(r'[a-z]').hasMatch(value)) errors.add('1 chữ thường (a-z)');
     if (!RegExp(r'[A-Z]').hasMatch(value)) errors.add('1 chữ hoa (A-Z)');
     if (!RegExp(r'[0-9]').hasMatch(value)) errors.add('1 chữ số (0-9)');
-    if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) errors.add('1 ký tự đặc biệt (!@#\$...)');
+    if (!RegExp(r'[^a-zA-Z0-9]').hasMatch(value)) {
+      errors.add('1 ký tự đặc biệt (!@#\$...)');
+    }
     if (errors.isNotEmpty) return 'Mật khẩu cần: ${errors.join(", ")}';
     return null;
   }
@@ -74,7 +76,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           : (confirm != password ? 'Mật khẩu xác nhận không khớp' : null);
     });
 
-    return _nameError == null && _emailError == null && _passwordError == null && _confirmError == null;
+    return _nameError == null &&
+        _emailError == null &&
+        _passwordError == null &&
+        _confirmError == null;
   }
 
   Future<void> _register() async {
@@ -90,7 +95,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.of(context).popUntil((route) => route.isFirst);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.error ?? 'Đăng ký thất bại'), backgroundColor: AppColors.accent),
+        SnackBar(
+            content: Text(auth.error ?? 'Đăng ký thất bại'),
+            backgroundColor: AppColors.accent),
       );
     }
   }
@@ -116,7 +123,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(8),
@@ -124,26 +132,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const BoldItalicText('Đăng ký', fontSize: 28, color: AppColors.white),
+                    const BoldItalicText('Đăng ký',
+                        fontSize: 28, color: AppColors.white),
                     const SizedBox(height: 8),
                     const Text(
                       'Sử dụng email UMT của bạn',
-                      style: TextStyle(color: AppColors.secondary, fontSize: 13),
+                      style:
+                          TextStyle(color: AppColors.secondary, fontSize: 13),
                     ),
                     const SizedBox(height: 24),
                     TextField(
                       controller: _nameController,
                       style: const TextStyle(color: AppColors.black),
-                      onChanged: (_) { if (_nameError != null) setState(() => _nameError = _validateName(_nameController.text.trim())); },
+                      onChanged: (_) {
+                        if (_nameError != null) {
+                          setState(() => _nameError =
+                              _validateName(_nameController.text.trim()));
+                        }
+                      },
                       decoration: InputDecoration(
                         hintText: 'Họ và tên *',
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
                         fillColor: AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                        suffixIcon: const Icon(Icons.person_outline, color: AppColors.black),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
+                        suffixIcon: const Icon(Icons.person_outline,
+                            color: AppColors.black),
                         errorText: _nameError,
-                        errorStyle: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        errorStyle: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -151,16 +172,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(color: AppColors.black),
-                      onChanged: (_) { if (_emailError != null) setState(() => _emailError = _validateEmail(_emailController.text.trim())); },
+                      onChanged: (_) {
+                        if (_emailError != null) {
+                          setState(() => _emailError =
+                              _validateEmail(_emailController.text.trim()));
+                        }
+                      },
                       decoration: InputDecoration(
                         hintText: 'Email (@umt.edu.vn) *',
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
                         fillColor: AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                        suffixIcon: const Icon(Icons.email_outlined, color: AppColors.black),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
+                        suffixIcon: const Icon(Icons.email_outlined,
+                            color: AppColors.black),
                         errorText: _emailError,
-                        errorStyle: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        errorStyle: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -169,9 +201,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       obscureText: _obscure,
                       style: const TextStyle(color: AppColors.black),
                       onChanged: (_) {
-                        if (_passwordError != null) setState(() => _passwordError = _validatePassword(_passwordController.text));
-                        if (_confirmError != null && _confirmPasswordController.text.isNotEmpty) {
-                          setState(() => _confirmError = _confirmPasswordController.text != _passwordController.text ? 'Mật khẩu xác nhận không khớp' : null);
+                        if (_passwordError != null) {
+                          setState(() => _passwordError =
+                              _validatePassword(_passwordController.text));
+                        }
+                        if (_confirmError != null &&
+                            _confirmPasswordController.text.isNotEmpty) {
+                          setState(() => _confirmError =
+                              _confirmPasswordController.text !=
+                                      _passwordController.text
+                                  ? 'Mật khẩu xác nhận không khớp'
+                                  : null);
                         }
                       },
                       decoration: InputDecoration(
@@ -179,14 +219,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
                         fillColor: AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: AppColors.black),
+                          icon: Icon(
+                              _obscure
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: AppColors.black),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                         errorText: _passwordError,
                         errorMaxLines: 3,
-                        errorStyle: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        errorStyle: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -196,7 +245,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: const TextStyle(color: AppColors.black),
                       onChanged: (_) {
                         if (_confirmError != null) {
-                          setState(() => _confirmError = _confirmPasswordController.text != _passwordController.text ? 'Mật khẩu xác nhận không khớp' : null);
+                          setState(() => _confirmError =
+                              _confirmPasswordController.text !=
+                                      _passwordController.text
+                                  ? 'Mật khẩu xác nhận không khớp'
+                                  : null);
                         }
                       },
                       decoration: InputDecoration(
@@ -204,13 +257,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintStyle: const TextStyle(color: AppColors.textLight),
                         filled: true,
                         fillColor: AppColors.white,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility, color: AppColors.black),
-                          onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                          icon: Icon(
+                              _obscureConfirm
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: AppColors.black),
+                          onPressed: () => setState(
+                              () => _obscureConfirm = !_obscureConfirm),
                         ),
                         errorText: _confirmError,
-                        errorStyle: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
+                        errorStyle: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -223,11 +286,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       isLoading: auth.isLoading,
                     ),
                     const SizedBox(height: 20),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
                       child: const Text(
                         'Already have an account? Login',
-                        style: TextStyle(color: AppColors.secondary, decoration: TextDecoration.underline),
+                        style: TextStyle(
+                            color: AppColors.secondary,
+                            decoration: TextDecoration.underline),
                       ),
                     ),
                   ],
